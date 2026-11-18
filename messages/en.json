@@ -1,0 +1,18 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "submit": "Submit",
+    "close": "Close",
+    "show": "Show",
+    "hide": "Hide",
+    "loading": "Loading…",
+    "noData": "No data found",
+    "error": "Something went wrong",
+    "retry": "Retry",
+    "viewAll": "View all",
+    "signOut": "Sign out",
+    "language": "Language",
+    "theme": "Theme"
+  }
+}
