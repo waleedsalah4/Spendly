@@ -1,0 +1,55 @@
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { Alert, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Screen } from '@/components/ui/screen';
+import { todayIso } from '@/domain/dates';
+import { getMonthPeriod } from '@/domain/periods';
+import { useDayEntries, useMonthTotals } from '@/features/transactions/hooks';
+import { EntriesCard } from '@/features/today/entries-card';
+import { MonthSummaryCard } from '@/features/today/month-summary-card';
+import { useFormatters } from '@/hooks/use-formatters';
+import { useSettingsStore } from '@/stores/settings-store';
+
+/** Today composes the feature cards; data and formatting live inside them. */
+export default function TodayScreen() {
+  const { t } = useTranslation();
+  const f = useFormatters();
+  const monthStartDay = useSettingsStore((state) => state.monthStartDay);
+
+  const today = todayIso();
+  const month = getMonthPeriod(new Date(), monthStartDay);
+
+  const totals = useMonthTotals(month);
+  const dayEntries = useDayEntries(today);
+
+  const expenseMinor = totals.data?.expenseMinor ?? 0;
+  const incomeMinor = totals.data?.incomeMinor ?? 0;
+  const entries = dayEntries.data ?? [];
+
+  const showComingSoon = () => Alert.alert(t('common.comingSoon'), t('common.comingSoonBody'));
+
+  return (
+    <Screen title={t('app.name')} subtitle={f.longDate(today)}>
+      <MonthSummaryCard
+        monthStart={month.start}
+        expenseMinor={expenseMinor}
+        incomeMinor={incomeMinor}
+        isPending={totals.isPending}
+      />
+
+      <EntriesCard entries={entries} isPending={dayEntries.isPending} />
+
+      <View className="gap-3">
+        <Button label={t('home.addEntry')} icon="plus" onPress={showComingSoon} />
+        <Button
+          label={t('home.viewReports')}
+          variant="secondary"
+          icon="chart-donut"
+          onPress={() => router.push('/reports')}
+        />
+      </View>
+    </Screen>
+  );
+}

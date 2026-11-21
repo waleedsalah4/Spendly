@@ -1,0 +1,27 @@
+import type { DatePeriod } from '@/domain/periods';
+
+/**
+ * Every React Query key in one place (plan §4.3). Keys are hierarchical so a
+ * single prefix invalidation after a write clears every related read:
+ *
+ *   queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all })
+ *
+ * Feature hooks own both their keys and the invalidation of those keys; screens
+ * never build a key themselves.
+ */
+export const queryKeys = {
+  transactions: {
+    /** Prefix for every transaction read. */
+    all: ['transactions'] as const,
+    totals: (period: DatePeriod) => ['transactions', 'totals', period.start, period.end] as const,
+    day: (isoDate: string) => ['transactions', 'day', isoDate] as const,
+    breakdown: (period: DatePeriod) =>
+      ['transactions', 'breakdown', period.start, period.end] as const,
+  },
+  settings: {
+    /** Prefix for settings-adjacent reads. */
+    all: ['settings'] as const,
+    /** Category and entry counts shown in the Data section. */
+    counts: ['settings', 'counts'] as const,
+  },
+} as const;

@@ -1,4 +1,14 @@
 {
+  "app": {
+    "name": "Spendly",
+    "tagline": "مصروفاتك، بوضوح."
+  },
+  "nav": {
+    "home": "اليوم",
+    "budget": "الميزانية",
+    "reports": "التقارير",
+    "settings": "الإعدادات"
+  },
   "common": {
     "save": "حفظ",
     "cancel": "إلغاء",
@@ -13,6 +23,96 @@
     "viewAll": "عرض الكل",
     "signOut": "تسجيل الخروج",
     "language": "اللغة",
-    "theme": "المظهر"
+    "theme": "المظهر",
+    "comingSoon": "قريبًا",
+    "comingSoonBody": "هذه الشاشة ستأتي في المرحلة التالية.",
+    "restartRequiredTitle": "إعادة التشغيل مطلوبة",
+    "restartRequiredBody": "أعد تشغيل التطبيق لتطبيق اتجاه الواجهة الجديد.",
+    "restartNow": "إعادة التشغيل الآن",
+    "later": "لاحقًا",
+    "uncategorized": "بدون فئة",
+    "total": "الإجمالي",
+    "entries_zero": "لا قيود",
+    "entries_one": "قيد واحد",
+    "entries_two": "قيدان",
+    "entries_few": "{{count}} قيود",
+    "entries_many": "{{count}} قيدًا",
+    "entries_other": "{{count}} قيد",
+    "categories_zero": "لا فئات",
+    "categories_one": "فئة واحدة",
+    "categories_two": "فئتان",
+    "categories_few": "{{count}} فئات",
+    "categories_many": "{{count}} فئة",
+    "categories_other": "{{count}} فئة"
+  },
+  "home": {
+    "monthSpend": "مصروف هذا الشهر",
+    "monthIncome": "دخل هذا الشهر",
+    "net": "الصافي",
+    "today": "اليوم",
+    "todayTotal": "مصروف اليوم",
+    "emptyTitle": "لا توجد مصروفات اليوم",
+    "emptyBody": "أضف أول مصروف لليوم وسيظهر هنا.",
+    "addEntry": "إضافة مصروف",
+    "recent": "قيود اليوم",
+    "viewReports": "عرض التقارير"
+  },
+  "budget": {
+    "title": "الميزانية",
+    "emptyTitle": "لا توجد ميزانية بعد",
+    "emptyBody": "حدّد ميزانية شهرية لتعرف كم أنفقت منها.",
+    "create": "إنشاء ميزانية",
+    "thisMonth": "هذا الشهر",
+    "spent": "المصروف",
+    "remaining": "المتبقي"
+  },
+  "reports": {
+    "title": "التقارير",
+    "thisMonth": "هذا الشهر",
+    "byCategory": "حسب الفئة",
+    "noData": "لا توجد مصروفات هذا الشهر",
+    "noDataBody": "المصروفات التي تسجّلها ستظهر هنا مجمّعة حسب الفئة.",
+    "period": "الفترة",
+    "share": "النسبة",
+    "totalSpent": "إجمالي المصروف"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "appearance": "المظهر",
+    "theme": "السمة",
+    "themeSystem": "النظام",
+    "themeLight": "فاتح",
+    "themeDark": "داكن",
+    "language": "اللغة",
+    "languageSystem": "لغة الجهاز",
+    "regional": "إقليمي",
+    "monthStartDay": "يبدأ الشهر يوم",
+    "monthStartDayHint": "لشهر مخصص. الأشهر القصيرة تستخدم آخر يوم فيها.",
+    "weekStartDay": "يبدأ الأسبوع يوم",
+    "digitStyle": "شكل الأرقام",
+    "digitsWestern": "غربية (0–9)",
+    "digitsArabic": "عربية (٠–٩)",
+    "data": "البيانات",
+    "categoriesLabel": "الفئات",
+    "entriesLabel": "القيود",
+    "onDevice": "البيانات محفوظة على هذا الجهاز فقط.",
+    "developer": "المطوّر",
+    "loadDemo": "تحميل بيانات تجريبية",
+    "clearData": "حذف كل القيود",
+    "demoTitle": "تحميل بيانات تجريبية؟",
+    "demoBody": "سيتم إضافة قيود تجريبية لتظهر البيانات في الشاشات المؤقتة.",
+    "clearTitle": "حذف كل القيود؟",
+    "clearBody": "سيتم حذف كل القيود نهائيًا. لا يمكن التراجع.",
+    "delete": "حذف",
+    "about": "حول التطبيق",
+    "version": "الإصدار {{version}}"
+  },
+  "errors": {
+    "startup": "تعذّر تشغيل Spendly. بياناتك ما زالت محفوظة على هذا الجهاز."
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "body": "لم نعثر على هذه الصفحة.",
+    "goHome": "العودة إلى اليوم"
   }
 }

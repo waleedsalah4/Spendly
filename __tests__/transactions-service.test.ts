@@ -1,0 +1,188 @@
+import { describe, expect, it } from '@jest/globals';
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import { countActiveCategories } from '@/services/categories';
+import {
+  clearAllTransactions,
+  countAllTransactions,
+  readCategoryBreakdown,
+  readDayEntries,
+  readPeriodTotals,
+} from '@/services/transactions';
+
+type Params = unknown[];
+
+/**
+ * Records the SQL calls and returns canned rows. The repositories are thin, so
+ * this covers the mapping layer (snake_case rows → view models, null sums) that
+ * screens depend on, without a native SQLite build in Jest.
+ */
+class FakeDatabase {
+  readonly calls: { sql: string; params: Params }[] = [];
+
+  constructor(
+    private readonly firstResult: unknown,
+    private readonly allResult: unknown[],
+  ) {}
+
+  async getFirstAsync(sql: string, ...params: Params): Promise<unknown> {
+    this.calls.push({ sql, params });
+    return this.firstResult;
+  }
+
+  async getAllAsync(sql: string, ...params: Params): Promise<unknown[]> {
+    this.calls.push({ sql, params });
+    return this.allResult;
+  }
+
+  async runAsync(sql: string, ...params: Params): Promise<{ changes: number }> {
+    this.calls.push({ sql, params });
+    return { changes: 1 };
+  }
+}
+
+function setup(firstResult: unknown = null, allResult: unknown[] = []) {
+  const fake = new FakeDatabase(firstResult, allResult);
+  return { fake, db: fake as unknown as SQLiteDatabase };
+}
+
+const NOVEMBER = { start: '2026-11-01', end: '2026-11-30' };
+
+describe('readPeriodTotals', () => {
+  it('maps the SQL row and passes the inclusive period bounds', async () => {
+    const { fake, db } = setup({ expense_minor: 12500, income_minor: 500000, count: 3 });
+
+    await expect(readPeriodTotals(db, NOVEMBER)).resolves.toEqual({
+      expenseMinor: 12500,
+      incomeMinor: 500000,
+      count: 3,
+    });
+    expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('turns empty sums and a missing row into zeros', async () => {
+    const empty = setup({ expense_minor: null, income_minor: null, count: 0 });
+    await expect(readPeriodTotals(empty.db, NOVEMBER)).resolves.toEqual({
+      expenseMinor: 0,
+      incomeMinor: 0,
+      count: 0,
+    });
+
+    const missing = setup(null);
+    await expect(readPeriodTotals(missing.db, NOVEMBER)).resolves.toEqual({
+      expenseMinor: 0,
+      incomeMinor: 0,
+      count: 0,
+    });
+  });
+});
+
+describe('readDayEntries', () => {
+  it('maps rows to view models and queries by the local date', async () => {
+    const { fake, db } = setup(null, [
+      {
+        id: 7,
+        kind: 'expense',
+        amount_minor: 3500,
+        description: 'Coffee',
+        category_id: 4,
+        category_name: 'Coffee',
+        category_color: '#b45309',
+      },
+      {
+        id: 8,
+        kind: 'income',
+        amount_minor: 1500000,
+        description: 'Salary',
+        category_id: null,
+        category_name: null,
+        category_color: null,
+      },
+    ]);
+
+    await expect(readDayEntries(db, '2026-11-18')).resolves.toEqual([
+      {
+        id: 7,
+        kind: 'expense',
+        amountMinor: 3500,
+        description: 'Coffee',
+        categoryId: 4,
+        categoryName: 'Coffee',
+        categoryColor: '#b45309',
+      },
+      {
+        id: 8,
+        kind: 'income',
+        amountMinor: 1500000,
+        description: 'Salary',
+        categoryId: null,
+        categoryName: null,
+        categoryColor: null,
+      },
+    ]);
+    expect(fake.calls[0]?.params).toEqual(['2026-11-18']);
+  });
+});
+
+describe('readCategoryBreakdown', () => {
+  it('maps the grouped rows and defaults a null sum to zero', async () => {
+    const { db } = setup(null, [
+      {
+        category_id: 1,
+        category_name: 'Food and Drinks',
+        category_color: '#f59e0b',
+        total_minor: 40000,
+      },
+      {
+        category_id: null,
+        category_name: null,
+        category_color: null,
+        total_minor: null,
+      },
+    ]);
+
+    await expect(readCategoryBreakdown(db, NOVEMBER)).resolves.toEqual([
+      {
+        categoryId: 1,
+        name: 'Food and Drinks',
+        color: '#f59e0b',
+        totalMinor: 40000,
+      },
+      { categoryId: null, name: null, color: null, totalMinor: 0 },
+    ]);
+  });
+});
+
+describe('countActiveCategories', () => {
+  it('returns the count and excludes archived rows in SQL', async () => {
+    const { fake, db } = setup({ count: 7 });
+
+    await expect(countActiveCategories(db)).resolves.toBe(7);
+    expect(fake.calls[0]?.sql).toContain('archived = 0');
+  });
+
+  it('returns zero when the table is empty', async () => {
+    const { db } = setup({ count: 0 });
+    await expect(countActiveCategories(db)).resolves.toBe(0);
+  });
+});
+
+describe('countAllTransactions', () => {
+  it('returns the row count and defaults a missing row to zero', async () => {
+    const counted = setup({ count: 12 });
+    await expect(countAllTransactions(counted.db)).resolves.toBe(12);
+    expect(counted.fake.calls[0]?.sql).toContain('COUNT(*)');
+
+    const empty = setup(null);
+    await expect(countAllTransactions(empty.db)).resolves.toBe(0);
+  });
+});
+
+describe('clearAllTransactions', () => {
+  it('deletes every transaction in one statement', async () => {
+    const { fake, db } = setup();
+
+    await expect(clearAllTransactions(db)).resolves.toBeUndefined();
+    expect(fake.calls[0]?.sql).toBe('DELETE FROM transactions');
+  });
+});

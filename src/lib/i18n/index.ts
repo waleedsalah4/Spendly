@@ -51,18 +51,33 @@ export function initI18n(): typeof i18n {
   if (initialized) return i18n;
   const locale = getDeviceLocale();
 
+  // eslint-disable-next-line import/no-named-as-default-member -- i18next instance API
   i18n.use(initReactI18next).init({
     resources,
     lng: locale,
     fallbackLng: 'en',
+    supportedLngs: SUPPORTED_LOCALES,
     defaultNS: 'translation',
     interpolation: { escapeValue: false },
     returnNull: false,
+    // Bundled resources: initialise synchronously so the first render already
+    // has translations (and DB seeding can use the active language).
+    initAsync: false,
   });
 
   applyDirection(locale);
   initialized = true;
   return i18n;
+}
+
+/** The active app locale, narrowed to a supported language. */
+export function getCurrentLocale(): AppLocale {
+  return i18n.language === 'ar' ? 'ar' : 'en';
+}
+
+/** Effective locale when the user chose "follow the device language". */
+export function resolveLocale(locale: AppLocale | null): AppLocale {
+  return locale ?? getDeviceLocale();
 }
 
 /**
@@ -71,6 +86,7 @@ export function initI18n(): typeof i18n {
  * how to reload (expo-updates reloadAsync in a build, or a manual reload in Expo Go).
  */
 export async function setLocale(locale: AppLocale): Promise<boolean> {
+  // eslint-disable-next-line import/no-named-as-default-member -- i18next instance API
   await i18n.changeLanguage(locale);
   return applyDirection(locale);
 }

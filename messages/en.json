@@ -1,4 +1,14 @@
 {
+  "app": {
+    "name": "Spendly",
+    "tagline": "Your money, in focus."
+  },
+  "nav": {
+    "home": "Today",
+    "budget": "Budget",
+    "reports": "Reports",
+    "settings": "Settings"
+  },
   "common": {
     "save": "Save",
     "cancel": "Cancel",
@@ -13,6 +23,90 @@
     "viewAll": "View all",
     "signOut": "Sign out",
     "language": "Language",
-    "theme": "Theme"
+    "theme": "Theme",
+    "comingSoon": "Coming soon",
+    "comingSoonBody": "This screen arrives in the next milestone.",
+    "restartRequiredTitle": "Restart required",
+    "restartRequiredBody": "Restart the app to apply the new layout direction.",
+    "restartNow": "Restart now",
+    "later": "Later",
+    "uncategorized": "Uncategorized",
+    "total": "Total",
+    "entries_zero": "No entries",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "categories_zero": "No categories",
+    "categories_one": "{{count}} category",
+    "categories_other": "{{count}} categories"
+  },
+  "home": {
+    "monthSpend": "Spent this month",
+    "monthIncome": "Income this month",
+    "net": "Net",
+    "today": "Today",
+    "todayTotal": "Today's spending",
+    "emptyTitle": "No expenses today",
+    "emptyBody": "Add your first expense for today — it will show up here.",
+    "addEntry": "Add expense",
+    "recent": "Today's entries",
+    "viewReports": "View reports"
+  },
+  "budget": {
+    "title": "Budget",
+    "emptyTitle": "No budget yet",
+    "emptyBody": "Set a monthly budget to track how much of it you have used.",
+    "create": "Create budget",
+    "thisMonth": "This month",
+    "spent": "Spent",
+    "remaining": "Remaining"
+  },
+  "reports": {
+    "title": "Reports",
+    "thisMonth": "This month",
+    "byCategory": "By category",
+    "noData": "No expenses this month yet",
+    "noDataBody": "Expenses you record will be grouped by category here.",
+    "period": "Period",
+    "share": "Share",
+    "totalSpent": "Total spent"
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "languageSystem": "Device language",
+    "regional": "Regional",
+    "monthStartDay": "Month starts on",
+    "monthStartDayHint": "For a custom month. Short months clamp to their last day.",
+    "weekStartDay": "Week starts on",
+    "digitStyle": "Number style",
+    "digitsWestern": "Western (0–9)",
+    "digitsArabic": "Arabic (٠–٩)",
+    "data": "Data",
+    "categoriesLabel": "Categories",
+    "entriesLabel": "Entries",
+    "onDevice": "Data is stored on this device only.",
+    "developer": "Developer",
+    "loadDemo": "Load demo data",
+    "clearData": "Delete all entries",
+    "demoTitle": "Load demo data?",
+    "demoBody": "Adds sample entries so the starter screens have data to show.",
+    "clearTitle": "Delete all entries?",
+    "clearBody": "Every entry will be removed permanently. This cannot be undone.",
+    "delete": "Delete",
+    "about": "About",
+    "version": "Version {{version}}"
+  },
+  "errors": {
+    "startup": "Spendly could not start. Your data is still stored on this device."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "We could not find this page.",
+    "goHome": "Go to Today"
   }
 }

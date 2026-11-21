@@ -1,56 +1,67 @@
-# Welcome to your Expo app 👋
+# Spendly
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A personal, fully local expense tracker for Android, built with Expo and React Native.
+English and Arabic (RTL) from the first screen. No accounts, no network, no analytics —
+data lives in SQLite on the device.
 
-## Get started
+The feature reference and roadmap are in `plans/spendly-plan.md`; implemented decisions are
+recorded in `DECISIONS.md`.
 
-1. Install dependencies
+## Status
 
-   ```bash
-   npm install
-   ```
+Milestone 1 (foundation) is in place:
 
-2. Start the app
+- Expo Router tab shell (Today / Budget / Reports / Settings) with placeholders.
+- SQLite database with a forward-only migration system, seed categories (EN/AR) and settings.
+- Theme (light/dark/system) and language (system/EN/AR) with RTL handling.
+- Money/date/digit formatters and Arabic search normalisation, with Jest tests.
+- Dev-only demo data so the starter screens have something to render.
 
-   ```bash
-   npx expo start
-   ```
+Milestone 1.5 (architecture guardrails) is done too: screens are composition-only, reads
+and writes flow through feature hooks → services, and ESLint blocks layer violations.
 
-In the output, you'll find options to open the app in a
+Real screens start in milestone 2.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Commands
 
 ```bash
-npm run reset-project
+npm install            # install dependencies
+npx expo start         # start the dev server
+npx expo start --android
+npm run lint           # ESLint + Prettier
+npm run typecheck      # tsc --noEmit
+npm run test           # Jest (domain logic)
+npx expo-doctor        # dependency/config health check
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+For native modules configured through config plugins (SQLCipher, notification icons, etc.),
+use a development build instead of Expo Go:
 
-### Other setup steps
+```bash
+npx expo prebuild
+npx expo run:android
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Project layout
 
-## Learn more
+```
+src/app                 Expo Router routes (screens and layouts only)
+src/app/(app)           Tab screens — composition only
+src/components/ui       Reusable primitives (card, button, segmented, screen…)
+src/db                  Schema, migrations, seed data, SQL-only repositories
+src/domain              Pure, tested logic: money, dates, periods, text
+src/features            Feature UI + hooks: today, reports, transactions, settings
+src/hooks               Shared UI hooks (formatters, restart prompt)
+src/lib                 Query client/keys, i18n setup and RTL switching, theme tokens
+src/services            Use cases: read services and zod-validated writes
+src/stores              Zustand state (preferences, hydrated settings)
+messages                en.json / ar.json string files
+__tests__               Jest tests (domain logic, services, query keys)
+```
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Layering is one-way: `app → features → services → db/domain`. Screens and feature
+components never import `@/db`, `@/services`, `expo-sqlite` or React Query — only feature
+hooks do, and ESLint enforces it. UI never writes SQL; writes go through zod-validated
+services. Derived totals are computed in SQL, user-facing strings always go through i18n,
+and layout uses logical `start`/`end` edges (never `left`/`right`) so Arabic mirrors
+correctly.
