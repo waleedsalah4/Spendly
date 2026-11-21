@@ -72,6 +72,7 @@ export const TRANSACTION_ERROR_KEYS = {
   categoryKindMismatch: 'transactions.errors.categoryKindMismatch',
   id: 'transactions.errors.id',
   notFound: 'transactions.errors.notFound',
+  unexpected: 'transactions.errors.unexpected',
 } as const;
 
 /**
@@ -178,16 +179,40 @@ function notFoundResult(): TransactionMutationResult {
   return { ok: false, errors: [{ field: 'id', messageKey: TRANSACTION_ERROR_KEYS.notFound }] };
 }
 
+function unexpectedResult(): TransactionMutationResult {
+  return {
+    ok: false,
+    errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
+  };
+}
+
+/**
+ * Keep raw SQLite failures behind the service boundary (plan §4.3 rule 4).
+ * Expected validation failures keep their specific field keys; anything thrown
+ * becomes one generic message key the form can display.
+ */
+async function guardWrite(
+  operation: () => Promise<TransactionMutationResult>,
+): Promise<TransactionMutationResult> {
+  try {
+    return await operation();
+  } catch {
+    return unexpectedResult();
+  }
+}
+
 /** Validate and insert one entry. Amount, date, and category are enforced. */
 export async function createTransaction(
   db: SQLiteDatabase,
   input: unknown,
 ): Promise<TransactionMutationResult> {
-  const validated = await validateInput(db, input);
-  if (!validated.ok) return validated;
+  return guardWrite(async () => {
+    const validated = await validateInput(db, input);
+    if (!validated.ok) return validated;
 
-  const id = await insertTransactionRow(db, validated.data, new Date().toISOString());
-  return { ok: true, data: { id } };
+    const id = await insertTransactionRow(db, validated.data, new Date().toISOString());
+    return { ok: true, data: { id } };
+  });
 }
 
 /**
@@ -199,21 +224,23 @@ export async function updateTransaction(
   id: unknown,
   input: unknown,
 ): Promise<TransactionMutationResult> {
-  const parsedId = transactionIdSchema.safeParse(id);
-  if (!parsedId.success) return invalidIdResult();
+  return guardWrite(async () => {
+    const parsedId = transactionIdSchema.safeParse(id);
+    if (!parsedId.success) return invalidIdResult();
 
-  const validated = await validateInput(db, input);
-  if (!validated.ok) return validated;
+    const validated = await validateInput(db, input);
+    if (!validated.ok) return validated;
 
-  const changes = await updateTransactionRow(
-    db,
-    parsedId.data,
-    validated.data,
-    new Date().toISOString(),
-  );
-  if (changes === 0) return notFoundResult();
+    const changes = await updateTransactionRow(
+      db,
+      parsedId.data,
+      validated.data,
+      new Date().toISOString(),
+    );
+    if (changes === 0) return notFoundResult();
 
-  return { ok: true, data: { id: parsedId.data } };
+    return { ok: true, data: { id: parsedId.data } };
+  });
 }
 
 /** Delete one entry. A missing id is reported as a typed error, not thrown. */
@@ -221,11 +248,13 @@ export async function deleteTransaction(
   db: SQLiteDatabase,
   id: unknown,
 ): Promise<TransactionMutationResult> {
-  const parsedId = transactionIdSchema.safeParse(id);
-  if (!parsedId.success) return invalidIdResult();
+  return guardWrite(async () => {
+    const parsedId = transactionIdSchema.safeParse(id);
+    if (!parsedId.success) return invalidIdResult();
 
-  const changes = await deleteTransactionRow(db, parsedId.data);
-  if (changes === 0) return notFoundResult();
+    const changes = await deleteTransactionRow(db, parsedId.data);
+    if (changes === 0) return notFoundResult();
 
-  return { ok: true, data: { id: parsedId.data } };
+    return { ok: true, data: { id: parsedId.data } };
+  });
 }

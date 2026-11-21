@@ -29,10 +29,13 @@ class FakeWriteDatabase {
   readonly calls: { sql: string; params: Params }[] = [];
   readonly categories = new Map<number, Kind>();
   readonly transactionIds = new Set<number>();
+  /** Simulates a SQLite failure at one step of a write use case. */
+  failure: 'category' | 'insert' | 'update' | 'delete' | null = null;
   private nextId = 1;
 
   async getFirstAsync(sql: string, ...params: Params): Promise<unknown> {
     this.calls.push({ sql, params });
+    if (this.failure === 'category') throw new Error('database is locked');
     if (!/FROM categories/.test(sql)) throw new Error(`Unexpected query: ${sql}`);
     const kind = this.categories.get(params[0] as number);
     return kind ? { kind } : null;
@@ -43,6 +46,16 @@ class FakeWriteDatabase {
     ...params: Params
   ): Promise<{ changes: number; lastInsertRowId: number }> {
     this.calls.push({ sql, params });
+
+    if (this.failure === 'insert' && /^INSERT INTO transactions/.test(sql)) {
+      throw new Error('disk I/O error');
+    }
+    if (this.failure === 'update' && /^UPDATE transactions/.test(sql)) {
+      throw new Error('database is locked');
+    }
+    if (this.failure === 'delete' && /^DELETE FROM transactions WHERE id/.test(sql)) {
+      throw new Error('disk I/O error');
+    }
 
     if (/^INSERT INTO transactions/.test(sql)) {
       const id = this.nextId++;
@@ -182,6 +195,26 @@ describe('createTransaction', () => {
     });
     expect(fake.writes).toHaveLength(0);
   });
+
+  it('maps a failed insert to one typed unexpected error', async () => {
+    const { fake, db } = setup();
+    fake.failure = 'insert';
+
+    await expect(createTransaction(db, VALID)).resolves.toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
+    });
+  });
+
+  it('maps a failed category lookup to the same typed error', async () => {
+    const { db, fake } = setup();
+    fake.failure = 'category';
+
+    await expect(createTransaction(db, VALID)).resolves.toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
+    });
+  });
 });
 
 describe('updateTransaction', () => {
@@ -237,6 +270,17 @@ describe('updateTransaction', () => {
     expect(result.ok).toBe(false);
     expect(fake.writes).toHaveLength(0);
   });
+
+  it('maps a failed update to one typed unexpected error', async () => {
+    const { fake, db } = setup();
+    fake.transactionIds.add(5);
+    fake.failure = 'update';
+
+    await expect(updateTransaction(db, 5, VALID)).resolves.toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
+    });
+  });
 });
 
 describe('deleteTransaction', () => {
@@ -268,5 +312,16 @@ describe('deleteTransaction', () => {
       errors: [{ field: 'id', messageKey: TRANSACTION_ERROR_KEYS.id }],
     });
     expect(fake.calls).toHaveLength(0);
+  });
+
+  it('maps a failed delete to one typed unexpected error', async () => {
+    const { fake, db } = setup();
+    fake.transactionIds.add(7);
+    fake.failure = 'delete';
+
+    await expect(deleteTransaction(db, 7)).resolves.toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
+    });
   });
 });
