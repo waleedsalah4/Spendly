@@ -1,15 +1,21 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { z } from 'zod';
 
+import { getCategoryKind } from '@/db/repositories/categories';
 import {
   countTransactions,
   deleteAllTransactions,
+  deleteTransaction as deleteTransactionRow,
   getCategoryBreakdown,
   getDayTransactions,
   getPeriodTotals,
+  insertTransaction as insertTransactionRow,
+  updateTransaction as updateTransactionRow,
   type CategoryBreakdownItem,
   type PeriodTotals,
   type TransactionListItem,
 } from '@/db/repositories/transactions';
+import { isValidIsoDate } from '@/domain/dates';
 import type { DatePeriod } from '@/domain/periods';
 
 /**
@@ -48,4 +54,178 @@ export async function countAllTransactions(db: SQLiteDatabase): Promise<number> 
 /** Developer tool: wipe every transaction while keeping the categories. */
 export async function clearAllTransactions(db: SQLiteDatabase): Promise<void> {
   await deleteAllTransactions(db);
+}
+
+/**
+ * Message keys returned by the write use cases. The service never returns a
+ * translated sentence; the UI resolves these keys through i18n (plan §4.3).
+ */
+export const TRANSACTION_ERROR_KEYS = {
+  invalid: 'transactions.errors.invalid',
+  kind: 'transactions.errors.kind',
+  amount: 'transactions.errors.amount',
+  amountPositive: 'transactions.errors.amountPositive',
+  date: 'transactions.errors.date',
+  dateFormat: 'transactions.errors.dateFormat',
+  category: 'transactions.errors.category',
+  categoryNotFound: 'transactions.errors.categoryNotFound',
+  categoryKindMismatch: 'transactions.errors.categoryKindMismatch',
+  id: 'transactions.errors.id',
+  notFound: 'transactions.errors.notFound',
+} as const;
+
+/**
+ * The single validation contract for writing a transaction. The entry form
+ * reuses this schema with `zodResolver`, so the form and the service cannot
+ * disagree (plan §4.3). Money is integer piastres; `date` is a local calendar
+ * day, never a timestamp.
+ */
+export const transactionInputSchema = z.object({
+  kind: z.enum(['expense', 'income']),
+  amountMinor: z.number().int().positive(),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine(isValidIsoDate),
+  description: z.string().optional().default(''),
+  note: z.string().nullable().optional().default(null),
+  categoryId: z.number().int().positive().nullable().optional().default(null),
+});
+
+export type TransactionInput = z.infer<typeof transactionInputSchema>;
+
+export interface TransactionValidationError {
+  field: string;
+  messageKey: string;
+}
+
+export type TransactionMutationResult =
+  { ok: true; data: { id: number } } | { ok: false; errors: TransactionValidationError[] };
+
+interface ValidationIssue {
+  code: string;
+  path: PropertyKey[];
+}
+
+function messageKeyFor(field: string, code: string): string {
+  switch (field) {
+    case 'kind':
+      return TRANSACTION_ERROR_KEYS.kind;
+    case 'amountMinor':
+      return code === 'too_small'
+        ? TRANSACTION_ERROR_KEYS.amountPositive
+        : TRANSACTION_ERROR_KEYS.amount;
+    case 'date':
+      return code === 'invalid_format'
+        ? TRANSACTION_ERROR_KEYS.dateFormat
+        : TRANSACTION_ERROR_KEYS.date;
+    case 'categoryId':
+      return TRANSACTION_ERROR_KEYS.category;
+    default:
+      return TRANSACTION_ERROR_KEYS.invalid;
+  }
+}
+
+/** Map zod issues to stable message keys, never to English sentences. */
+function toValidationErrors(issues: readonly ValidationIssue[]): TransactionValidationError[] {
+  return issues.map((issue) => {
+    const field = issue.path.length > 0 ? String(issue.path[0]) : 'form';
+    return { field, messageKey: messageKeyFor(field, issue.code) };
+  });
+}
+
+type ValidatedInput =
+  { ok: true; data: TransactionInput } | { ok: false; errors: TransactionValidationError[] };
+
+/**
+ * Validate the payload, then enforce the cross-field invariant: a category may
+ * be omitted, but when present it must exist and its kind must match the
+ * transaction (plan §4.1 / §5.2).
+ */
+async function validateInput(db: SQLiteDatabase, input: unknown): Promise<ValidatedInput> {
+  const parsed = transactionInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, errors: toValidationErrors(parsed.error.issues) };
+  }
+
+  const { categoryId, kind } = parsed.data;
+  if (categoryId !== null) {
+    const categoryKind = await getCategoryKind(db, categoryId);
+    if (categoryKind === null) {
+      return {
+        ok: false,
+        errors: [{ field: 'categoryId', messageKey: TRANSACTION_ERROR_KEYS.categoryNotFound }],
+      };
+    }
+    if (categoryKind !== kind) {
+      return {
+        ok: false,
+        errors: [{ field: 'categoryId', messageKey: TRANSACTION_ERROR_KEYS.categoryKindMismatch }],
+      };
+    }
+  }
+
+  return { ok: true, data: parsed.data };
+}
+
+const transactionIdSchema = z.number().int().positive();
+
+function invalidIdResult(): TransactionMutationResult {
+  return { ok: false, errors: [{ field: 'id', messageKey: TRANSACTION_ERROR_KEYS.id }] };
+}
+
+function notFoundResult(): TransactionMutationResult {
+  return { ok: false, errors: [{ field: 'id', messageKey: TRANSACTION_ERROR_KEYS.notFound }] };
+}
+
+/** Validate and insert one entry. Amount, date, and category are enforced. */
+export async function createTransaction(
+  db: SQLiteDatabase,
+  input: unknown,
+): Promise<TransactionMutationResult> {
+  const validated = await validateInput(db, input);
+  if (!validated.ok) return validated;
+
+  const id = await insertTransactionRow(db, validated.data, new Date().toISOString());
+  return { ok: true, data: { id } };
+}
+
+/**
+ * Replace the editable fields of an existing entry. The full payload is
+ * re-validated; `group_id` and `recurring_id` are left untouched.
+ */
+export async function updateTransaction(
+  db: SQLiteDatabase,
+  id: unknown,
+  input: unknown,
+): Promise<TransactionMutationResult> {
+  const parsedId = transactionIdSchema.safeParse(id);
+  if (!parsedId.success) return invalidIdResult();
+
+  const validated = await validateInput(db, input);
+  if (!validated.ok) return validated;
+
+  const changes = await updateTransactionRow(
+    db,
+    parsedId.data,
+    validated.data,
+    new Date().toISOString(),
+  );
+  if (changes === 0) return notFoundResult();
+
+  return { ok: true, data: { id: parsedId.data } };
+}
+
+/** Delete one entry. A missing id is reported as a typed error, not thrown. */
+export async function deleteTransaction(
+  db: SQLiteDatabase,
+  id: unknown,
+): Promise<TransactionMutationResult> {
+  const parsedId = transactionIdSchema.safeParse(id);
+  if (!parsedId.success) return invalidIdResult();
+
+  const changes = await deleteTransactionRow(db, parsedId.data);
+  if (changes === 0) return notFoundResult();
+
+  return { ok: true, data: { id: parsedId.data } };
 }

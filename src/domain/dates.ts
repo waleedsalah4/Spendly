@@ -1,4 +1,4 @@
-import { addDays, format, parse } from 'date-fns';
+import { addDays, format, isValid, parse } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
 
 import type { AppLanguage } from './money';
@@ -20,6 +20,17 @@ export function todayIso(): string {
 
 export function parseIsoDate(isoDate: string): Date {
   return parse(isoDate, ISO_DATE_PATTERN, new Date());
+}
+
+/**
+ * True only for a real calendar day in `YYYY-MM-DD` form. The round trip
+ * rejects values such as `2026-02-30` that `date-fns` would otherwise roll
+ * forward into the next month (plan §4.2: dates are local calendar days).
+ */
+export function isValidIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = parseIsoDate(value);
+  return isValid(parsed) && toIsoDate(parsed) === value;
 }
 
 export function addDaysIso(isoDate: string, days: number): string {

@@ -27,6 +27,19 @@ export interface CategoryBreakdownItem {
   totalMinor: number;
 }
 
+/**
+ * A validated row about to be written. The service owns validation; the
+ * repository only binds these values into SQL.
+ */
+export interface TransactionWriteInput {
+  kind: TransactionKind;
+  amountMinor: number;
+  date: string;
+  description: string;
+  note: string | null;
+  categoryId: number | null;
+}
+
 interface TotalsRow {
   expense_minor: number | null;
   income_minor: number | null;
@@ -145,4 +158,60 @@ export async function countTransactions(db: SQLiteDatabase): Promise<number> {
 /** Used by the developer tools until real add/edit screens exist. */
 export async function deleteAllTransactions(db: SQLiteDatabase): Promise<void> {
   await db.runAsync('DELETE FROM transactions');
+}
+
+/** Insert one transaction and return its generated id. */
+export async function insertTransaction(
+  db: SQLiteDatabase,
+  input: TransactionWriteInput,
+  now: string,
+): Promise<number> {
+  const result = await db.runAsync(
+    `INSERT INTO transactions
+       (kind, amount_minor, date, description, note, category_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    input.kind,
+    input.amountMinor,
+    input.date,
+    input.description,
+    input.note,
+    input.categoryId,
+    now,
+    now,
+  );
+  return result.lastInsertRowId;
+}
+
+/**
+ * Replace the editable fields of one transaction. `group_id` and `recurring_id`
+ * are deliberately untouched so an edit never breaks a split or a rule.
+ * Returns the number of matched rows (0 means the id does not exist).
+ */
+export async function updateTransaction(
+  db: SQLiteDatabase,
+  id: number,
+  input: TransactionWriteInput,
+  now: string,
+): Promise<number> {
+  const result = await db.runAsync(
+    `UPDATE transactions
+     SET kind = ?, amount_minor = ?, date = ?, description = ?, note = ?,
+         category_id = ?, updated_at = ?
+     WHERE id = ?`,
+    input.kind,
+    input.amountMinor,
+    input.date,
+    input.description,
+    input.note,
+    input.categoryId,
+    now,
+    id,
+  );
+  return result.changes;
+}
+
+/** Delete one transaction. Returns the number of matched rows. */
+export async function deleteTransaction(db: SQLiteDatabase, id: number): Promise<number> {
+  const result = await db.runAsync('DELETE FROM transactions WHERE id = ?', id);
+  return result.changes;
 }

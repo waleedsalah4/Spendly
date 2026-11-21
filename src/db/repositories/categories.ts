@@ -29,6 +29,18 @@ export async function countCategories(db: SQLiteDatabase): Promise<number> {
   return row?.count ?? 0;
 }
 
+/** The category's kind, or null when no such category exists. */
+export async function getCategoryKind(
+  db: SQLiteDatabase,
+  categoryId: number,
+): Promise<'expense' | 'income' | null> {
+  const row = await db.getFirstAsync<{ kind: 'expense' | 'income' }>(
+    'SELECT kind FROM categories WHERE id = ?',
+    categoryId,
+  );
+  return row?.kind ?? null;
+}
+
 export async function listCategories(db: SQLiteDatabase): Promise<CategoryRow[]> {
   const rows = await db.getAllAsync<CategoryDbRow>(
     'SELECT id, name, parent_id, kind, color, icon, sort_order, archived FROM categories WHERE archived = 0 ORDER BY sort_order, name',
