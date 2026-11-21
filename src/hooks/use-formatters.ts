@@ -23,6 +23,7 @@ export function useFormatters() {
   return useMemo(
     () => ({
       language,
+      digitStyle,
       money: (amountMinor: number) => formatMoneyMinor(amountMinor, language, digitStyle),
       signedMoney: (amountMinor: number) =>
         formatSignedMoneyMinor(amountMinor, language, digitStyle),

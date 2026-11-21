@@ -9,7 +9,7 @@ export type AppLanguage = 'en' | 'ar';
 const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const EXTENDED_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 
-const ARABIC_DECIMAL_SEPARATOR = '\u066B'; // ٫
+export const ARABIC_DECIMAL_SEPARATOR = '\u066B'; // ٫
 const ARABIC_THOUSANDS_SEPARATOR = '\u066C'; // ٬
 
 export const MINOR_UNITS_PER_POUND = 100;
