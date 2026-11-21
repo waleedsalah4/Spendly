@@ -1,21 +1,34 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback } from 'react';
 
 import type { DatePeriod } from '@/domain/periods';
 import { queryKeys } from '@/lib/query-keys';
-import { readCategoryBreakdown, readDayEntries, readPeriodTotals } from '@/services/transactions';
+import {
+  createTransaction,
+  deleteTransaction,
+  readCategoryBreakdown,
+  readDayEntries,
+  readPeriodTotals,
+  updateTransaction,
+  type TransactionInput,
+  type TransactionMutationResult,
+} from '@/services/transactions';
 
 export type {
   CategoryBreakdownItem,
   PeriodTotals,
+  TransactionInput,
   TransactionListItem,
+  TransactionMutationResult,
+  TransactionValidationError,
 } from '@/services/transactions';
 
 /**
- * Read hooks for transaction data (plan §4.3). Screens and components call
- * these instead of touching SQLite, React Query, or repositories; keys live in
- * `src/lib/query-keys.ts` and mutation hooks in milestone 2 invalidate
- * `queryKeys.transactions.all`.
+ * Data hooks for entry reads and writes (plan §4.3). Screens and components
+ * call these instead of touching SQLite, React Query, or repositories; keys
+ * live in `src/lib/query-keys.ts`, and the mutation hooks below invalidate
+ * `queryKeys.transactions.all` after a successful write.
  */
 
 export function useMonthTotals(period: DatePeriod) {
@@ -39,5 +52,62 @@ export function useCategoryBreakdown(period: DatePeriod) {
   return useQuery({
     queryKey: queryKeys.transactions.breakdown(period),
     queryFn: () => readCategoryBreakdown(db, period),
+  });
+}
+
+/**
+ * One invalidation point for every entry write. `transactions.all` is the
+ * prefix for day lists, totals, and breakdowns; the Settings counts also read
+ * the entry table, so they are cleared in the same pass. Validation failures
+ * are typed results, not thrown errors, and do not change stored data.
+ */
+function useInvalidateAfterTransactionWrite() {
+  const queryClient = useQueryClient();
+
+  return useCallback(
+    async (result: TransactionMutationResult) => {
+      if (!result.ok) return;
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
+      ]);
+    },
+    [queryClient],
+  );
+}
+
+export function useCreateTransaction() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateAfterTransactionWrite();
+
+  return useMutation({
+    mutationFn: (input: TransactionInput) => createTransaction(db, input),
+    onSuccess: invalidateAfterWrite,
+  });
+}
+
+export interface UpdateTransactionVariables {
+  id: number;
+  input: TransactionInput;
+}
+
+export function useUpdateTransaction() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateAfterTransactionWrite();
+
+  return useMutation({
+    mutationFn: ({ id, input }: UpdateTransactionVariables) => updateTransaction(db, id, input),
+    onSuccess: invalidateAfterWrite,
+  });
+}
+
+export function useDeleteTransaction() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateAfterTransactionWrite();
+
+  return useMutation({
+    mutationFn: (id: number) => deleteTransaction(db, id),
+    onSuccess: invalidateAfterWrite,
   });
 }
