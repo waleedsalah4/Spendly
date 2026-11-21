@@ -28,7 +28,7 @@ export const appSettingsSchema = z.object({
 export type AppSettings = z.infer<typeof appSettingsSchema>;
 export type SettingsKey = keyof AppSettings;
 
-/** Defaults documented in DECISIONS.md (plan §4.1 / §10). */
+/** Defaults documented in DECISIONS/DECISIONS.md (plan §4.1 / §10). */
 export const DEFAULT_SETTINGS: AppSettings = {
   currency: 'EGP',
   monthStartDay: 1,

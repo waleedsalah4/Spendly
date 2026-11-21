@@ -5,7 +5,7 @@ English and Arabic (RTL) from the first screen. No accounts, no network, no anal
 data lives in SQLite on the device.
 
 The feature reference and roadmap are in `plans/spendly-plan.md`; implemented decisions are
-recorded in `DECISIONS.md`.
+recorded in `DECISIONS/DECISIONS.md`.
 
 ## Status
 
