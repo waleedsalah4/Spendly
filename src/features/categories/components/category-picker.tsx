@@ -1,0 +1,168 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, Text, TextInput, View } from 'react-native';
+
+import { Icon } from '@/components/ui/icon';
+import { filterCategoryGroups, type CategoryGroup } from '@/domain/categories';
+import { Spacing } from '@/lib/theme/tokens';
+import { useThemeColors } from '@/lib/theme/use-theme-colors';
+
+interface CategoryPickerProps {
+  /** Groups built by `useCategoryGroups` or `buildCategoryGroups`. */
+  groups: CategoryGroup[];
+  /** `null` selects Uncategorized. */
+  selectedId: number | null;
+  onSelect: (categoryId: number | null) => void;
+  /** True while the category query is still loading. */
+  isPending?: boolean;
+  /** Field label; defaults to the picker title. */
+  title?: string;
+  className?: string;
+}
+
+/**
+ * Read-only category picker (plan §5.2): grouped parent → children with an
+ * Arabic-aware search and an Uncategorized option. It owns only the search
+ * text; the selected category comes from the form, so the component stays
+ * presentational and can be reused by budgets later.
+ */
+export function CategoryPicker({
+  groups,
+  selectedId,
+  onSelect,
+  isPending = false,
+  title,
+  className = '',
+}: CategoryPickerProps) {
+  const { t } = useTranslation();
+  const colors = useThemeColors();
+  const [query, setQuery] = useState('');
+
+  const visible = filterCategoryGroups(groups, query);
+  const hasQuery = query.trim().length > 0;
+  const heading = title ?? t('categories.pickerTitle');
+
+  return (
+    <View className={`gap-2 ${className}`}>
+      {heading ? <Text className="text-sm font-medium text-text-muted">{heading}</Text> : null}
+
+      <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface px-3">
+        <Icon name="magnify" size={18} color={colors.textSubtle} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('categories.searchPlaceholder')}
+          placeholderTextColor={colors.textSubtle}
+          autoCorrect={false}
+          autoCapitalize="none"
+          returnKeyType="search"
+          accessibilityLabel={t('categories.searchPlaceholder')}
+          className="flex-1 py-3 text-base text-text"
+        />
+        {hasQuery ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('categories.clearSearch')}
+            hitSlop={8}
+            onPress={() => setQuery('')}
+          >
+            <Icon name="close-circle" size={18} color={colors.textSubtle} />
+          </Pressable>
+        ) : null}
+      </View>
+
+      {isPending ? (
+        <View className="rounded-2xl border border-border bg-surface px-4 py-6">
+          <Text className="text-center text-sm text-text-muted">{t('common.loading')}</Text>
+        </View>
+      ) : (
+        <View className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <CategoryOption
+            label={t('common.uncategorized')}
+            color={colors.textSubtle}
+            selected={selectedId === null}
+            onPress={() => onSelect(null)}
+            first
+          />
+
+          {visible.map((group) => (
+            <View key={group.parent.id}>
+              <CategoryOption
+                label={group.parent.name}
+                color={group.parent.color}
+                selected={selectedId === group.parent.id}
+                onPress={() => onSelect(group.parent.id)}
+              />
+              {group.children.map((child) => (
+                <CategoryOption
+                  key={child.id}
+                  label={child.name}
+                  color={child.color}
+                  selected={selectedId === child.id}
+                  onPress={() => onSelect(child.id)}
+                  indent
+                />
+              ))}
+            </View>
+          ))}
+
+          {visible.length === 0 ? (
+            <View className="border-t border-border px-4 py-6">
+              <Text className="text-center text-sm font-medium text-text">
+                {hasQuery ? t('categories.noResults') : t('categories.emptyTitle')}
+              </Text>
+              <Text className="mt-1 text-center text-xs text-text-muted">
+                {hasQuery ? t('categories.noResultsBody') : t('categories.emptyBody')}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      )}
+    </View>
+  );
+}
+
+interface CategoryOptionProps {
+  label: string;
+  color: string;
+  selected: boolean;
+  onPress: () => void;
+  indent?: boolean;
+  first?: boolean;
+}
+
+function CategoryOption({
+  label,
+  color,
+  selected,
+  onPress,
+  indent = false,
+  first = false,
+}: CategoryOptionProps) {
+  const colors = useThemeColors();
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      className={`flex-row items-center gap-3 py-3 ${
+        first ? '' : 'border-t border-border'
+      } ${selected ? 'bg-primary-light' : 'bg-transparent'}`}
+      style={{
+        paddingStart: indent ? Spacing.five : Spacing.three,
+        paddingEnd: Spacing.three,
+      }}
+    >
+      <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+      <Text
+        numberOfLines={1}
+        className={`flex-1 text-base ${selected ? 'font-semibold text-primary' : 'text-text'}`}
+      >
+        {label}
+      </Text>
+      {selected ? <Icon name="check" size={18} color={colors.primary} /> : null}
+    </Pressable>
+  );
+}

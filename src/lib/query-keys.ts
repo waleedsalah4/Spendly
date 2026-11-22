@@ -1,3 +1,4 @@
+import type { CategoryKind } from '@/domain/categories';
 import type { DatePeriod } from '@/domain/periods';
 
 /**
@@ -23,5 +24,11 @@ export const queryKeys = {
     all: ['settings'] as const,
     /** Category and entry counts shown in the Data section. */
     counts: ['settings', 'counts'] as const,
+  },
+  categories: {
+    /** Prefix for every category read. */
+    all: ['categories'] as const,
+    /** Active categories of one kind, used by the entry picker. */
+    list: (kind: CategoryKind) => ['categories', 'list', kind] as const,
   },
 } as const;

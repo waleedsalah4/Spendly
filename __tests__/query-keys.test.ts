@@ -33,3 +33,10 @@ describe('queryKeys.transactions', () => {
     );
   });
 });
+
+describe('queryKeys.categories', () => {
+  it('shares one prefix and separates the two kinds', () => {
+    expect(queryKeys.categories.list('expense')[0]).toBe(queryKeys.categories.all[0]);
+    expect(queryKeys.categories.list('expense')).not.toEqual(queryKeys.categories.list('income'));
+  });
+});

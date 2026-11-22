@@ -45,6 +45,15 @@
     "categories_many": "{{count}} فئة",
     "categories_other": "{{count}} فئة"
   },
+  "categories": {
+    "pickerTitle": "الفئة",
+    "searchPlaceholder": "ابحث في الفئات",
+    "emptyTitle": "لا توجد فئات بعد",
+    "emptyBody": "ستظهر الفئات هنا بمجرد إنشائها.",
+    "noResults": "لا توجد نتائج",
+    "noResultsBody": "جرّب كلمة أخرى.",
+    "clearSearch": "مسح البحث"
+  },
   "home": {
     "monthSpend": "مصروف هذا الشهر",
     "monthIncome": "دخل هذا الشهر",

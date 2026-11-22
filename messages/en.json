@@ -39,6 +39,15 @@
     "categories_one": "{{count}} category",
     "categories_other": "{{count}} categories"
   },
+  "categories": {
+    "pickerTitle": "Category",
+    "searchPlaceholder": "Search categories",
+    "emptyTitle": "No categories yet",
+    "emptyBody": "Categories will appear here once they exist.",
+    "noResults": "No matches",
+    "noResultsBody": "Try a different word.",
+    "clearSearch": "Clear search"
+  },
   "home": {
     "monthSpend": "Spent this month",
     "monthIncome": "Income this month",
