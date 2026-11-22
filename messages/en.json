@@ -50,13 +50,21 @@
   },
   "entry": {
     "title": "New entry",
+    "editTitle": "Edit entry",
     "kind": "Type",
     "kindExpense": "Expense",
     "kindIncome": "Income",
     "amount": "Amount",
     "description": "Description",
     "descriptionPlaceholder": "Optional description",
-    "date": "Date"
+    "date": "Date",
+    "saved": "Entry saved",
+    "savedBody": "Add another entry or close this form.",
+    "addAnother": "Add another",
+    "delete": "Delete entry",
+    "deleteTitle": "Delete this entry?",
+    "deleteBody": "This entry will be removed permanently. This cannot be undone.",
+    "notFoundBody": "It may have been deleted."
   },
   "transactions": {
     "errors": {

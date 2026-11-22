@@ -37,7 +37,11 @@ export default function TodayScreen() {
         isPending={totals.isPending}
       />
 
-      <EntriesCard entries={entries} isPending={dayEntries.isPending} />
+      <EntriesCard
+        entries={entries}
+        isPending={dayEntries.isPending}
+        onSelectEntry={(id) => router.push({ pathname: '/entry', params: { id: String(id) } })}
+      />
 
       <View className="gap-3">
         <Button label={t('home.addEntry')} icon="plus" onPress={() => router.push('/entry')} />

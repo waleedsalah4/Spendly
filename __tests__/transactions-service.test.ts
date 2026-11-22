@@ -8,6 +8,7 @@ import {
   readCategoryBreakdown,
   readDayEntries,
   readPeriodTotals,
+  readTransaction,
 } from '@/services/transactions';
 
 type Params = unknown[];
@@ -121,6 +122,42 @@ describe('readDayEntries', () => {
       },
     ]);
     expect(fake.calls[0]?.params).toEqual(['2026-11-18']);
+  });
+});
+
+describe('readTransaction', () => {
+  it('maps every editable field and queries by id', async () => {
+    const { fake, db } = setup({
+      id: 7,
+      kind: 'income',
+      amount_minor: 250000,
+      date: '2026-11-18',
+      description: 'Freelance',
+      note: 'Invoice 12',
+      category_id: 4,
+    });
+
+    await expect(readTransaction(db, 7)).resolves.toEqual({
+      id: 7,
+      kind: 'income',
+      amountMinor: 250000,
+      date: '2026-11-18',
+      description: 'Freelance',
+      note: 'Invoice 12',
+      categoryId: 4,
+    });
+    expect(fake.calls[0]?.params).toEqual([7]);
+  });
+
+  it('returns null when the entry no longer exists', async () => {
+    const { db } = setup(null);
+    await expect(readTransaction(db, 7)).resolves.toBeNull();
+  });
+
+  it('rejects a malformed id without querying', async () => {
+    const { fake, db } = setup(null);
+    await expect(readTransaction(db, 0)).resolves.toBeNull();
+    expect(fake.calls).toHaveLength(0);
   });
 });
 

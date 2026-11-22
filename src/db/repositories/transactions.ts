@@ -20,6 +20,17 @@ export interface TransactionListItem {
   categoryColor: string | null;
 }
 
+/** Every editable field of one entry, used to prefill the edit form. */
+export interface TransactionDetail {
+  id: number;
+  kind: TransactionKind;
+  amountMinor: number;
+  date: string;
+  description: string;
+  note: string | null;
+  categoryId: number | null;
+}
+
 export interface CategoryBreakdownItem {
   categoryId: number | null;
   name: string | null;
@@ -54,6 +65,16 @@ interface TransactionDbRow {
   category_id: number | null;
   category_name: string | null;
   category_color: string | null;
+}
+
+interface TransactionDetailRow {
+  id: number;
+  kind: TransactionKind;
+  amount_minor: number;
+  date: string;
+  description: string;
+  note: string | null;
+  category_id: number | null;
 }
 
 interface BreakdownDbRow {
@@ -114,6 +135,30 @@ export async function getDayTransactions(
     categoryName: row.category_name,
     categoryColor: row.category_color,
   }));
+}
+
+/** One entry with every editable field, or null when the id does not exist. */
+export async function getTransactionById(
+  db: SQLiteDatabase,
+  id: number,
+): Promise<TransactionDetail | null> {
+  const row = await db.getFirstAsync<TransactionDetailRow>(
+    `SELECT id, kind, amount_minor, date, description, note, category_id
+     FROM transactions
+     WHERE id = ?`,
+    id,
+  );
+  if (!row) return null;
+
+  return {
+    id: row.id,
+    kind: row.kind,
+    amountMinor: row.amount_minor,
+    date: row.date,
+    description: row.description,
+    note: row.note,
+    categoryId: row.category_id,
+  };
 }
 
 /**

@@ -9,10 +9,12 @@ import {
   getCategoryBreakdown,
   getDayTransactions,
   getPeriodTotals,
+  getTransactionById,
   insertTransaction as insertTransactionRow,
   updateTransaction as updateTransactionRow,
   type CategoryBreakdownItem,
   type PeriodTotals,
+  type TransactionDetail,
   type TransactionListItem,
 } from '@/db/repositories/transactions';
 import { isValidIsoDate } from '@/domain/dates';
@@ -24,7 +26,7 @@ import type { DatePeriod } from '@/domain/periods';
  * read-side or maintenance rule has one place to live.
  */
 
-export type { CategoryBreakdownItem, PeriodTotals, TransactionListItem };
+export type { CategoryBreakdownItem, PeriodTotals, TransactionDetail, TransactionListItem };
 
 export async function readPeriodTotals(
   db: SQLiteDatabase,
@@ -38,6 +40,21 @@ export async function readDayEntries(
   isoDate: string,
 ): Promise<TransactionListItem[]> {
   return getDayTransactions(db, isoDate);
+}
+
+/**
+ * One entry with every editable field, or null when the id is unknown or
+ * malformed. The edit form treats null as "this entry no longer exists" instead
+ * of receiving a raw SQLite result.
+ */
+export async function readTransaction(
+  db: SQLiteDatabase,
+  id: number,
+): Promise<TransactionDetail | null> {
+  const parsedId = transactionIdSchema.safeParse(id);
+  if (!parsedId.success) return null;
+
+  return getTransactionById(db, parsedId.data);
 }
 
 export async function readCategoryBreakdown(

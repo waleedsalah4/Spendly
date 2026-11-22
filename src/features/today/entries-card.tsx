@@ -10,10 +10,11 @@ import { EntryRow } from './entry-row';
 interface EntriesCardProps {
   entries: TransactionListItem[];
   isPending: boolean;
+  onSelectEntry: (id: number) => void;
 }
 
 /** Today's entries: count header, loading/empty states, and the entry rows. */
-export function EntriesCard({ entries, isPending }: EntriesCardProps) {
+export function EntriesCard({ entries, isPending, onSelectEntry }: EntriesCardProps) {
   const { t } = useTranslation();
 
   return (
@@ -34,7 +35,9 @@ export function EntriesCard({ entries, isPending }: EntriesCardProps) {
           body={t('home.emptyBody')}
         />
       ) : (
-        entries.map((entry) => <EntryRow key={entry.id} entry={entry} />)
+        entries.map((entry) => (
+          <EntryRow key={entry.id} entry={entry} onPress={() => onSelectEntry(entry.id)} />
+        ))
       )}
     </Card>
   );

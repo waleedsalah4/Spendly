@@ -10,6 +10,7 @@ import {
   readCategoryBreakdown,
   readDayEntries,
   readPeriodTotals,
+  readTransaction,
   updateTransaction,
   type TransactionInput,
   type TransactionMutationResult,
@@ -18,6 +19,7 @@ import {
 export type {
   CategoryBreakdownItem,
   PeriodTotals,
+  TransactionDetail,
   TransactionInput,
   TransactionListItem,
   TransactionMutationResult,
@@ -55,6 +57,20 @@ export function useCategoryBreakdown(period: DatePeriod) {
   return useQuery({
     queryKey: queryKeys.transactions.breakdown(period),
     queryFn: () => readCategoryBreakdown(db, period),
+  });
+}
+
+/**
+ * One entry for the edit form. `null` disables the query, so create mode does
+ * not read anything; the key still keeps detail reads under `transactions.all`
+ * and therefore invalidates them with the same write hook.
+ */
+export function useTransaction(id: number | null) {
+  const db = useSQLiteContext();
+  return useQuery({
+    queryKey: queryKeys.transactions.detail(id ?? 0),
+    queryFn: () => readTransaction(db, id ?? 0),
+    enabled: id !== null,
   });
 }
 

@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/controls';
+import { EmptyState } from '@/components/ui/empty-state';
 import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
@@ -17,7 +18,12 @@ import {
   transactionInputSchema,
   transactionMessageKeyFor,
   useCreateTransaction,
+  useDeleteTransaction,
+  useTransaction,
+  useUpdateTransaction,
+  type TransactionDetail,
   type TransactionInput,
+  type TransactionValidationError,
 } from '@/features/transactions/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 import { Spacing } from '@/lib/theme/tokens';
@@ -33,40 +39,78 @@ function isFormField(field: string): field is EntryFormField {
   return (FORM_FIELDS as readonly string[]).includes(field);
 }
 
+function blankValues(date: string): EntryFormValues {
+  return {
+    kind: 'expense',
+    amountMinor: 0,
+    date,
+    description: '',
+    note: null,
+    categoryId: null,
+  };
+}
+
+function valuesFromDetail(detail: TransactionDetail): EntryFormValues {
+  return {
+    kind: detail.kind,
+    amountMinor: detail.amountMinor,
+    date: detail.date,
+    description: detail.description,
+    note: detail.note,
+    categoryId: detail.categoryId,
+  };
+}
+
+interface EntryFormProps {
+  /** When set, the form edits this entry; otherwise it creates a new one. */
+  entryId?: number;
+}
+
 /**
- * Create-only entry form (plan §5.2 / phase 2.5). It validates with the same
- * `transactionInputSchema` the service uses, then sends the parsed values
- * through `useCreateTransaction`. Date is fixed to today in this phase; edit,
- * backfill, and "Add another" arrive in 2.6.
+ * Entry form (plan §5.2 / phase 2.6). Create mode saves and offers "Add
+ * another"; edit mode prefills from `useTransaction`, saves in place, and
+ * deletes after an `Alert` confirmation. The date stays read-only until 2.7.
  */
-export function EntryForm() {
+export function EntryForm({ entryId }: EntryFormProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const colors = useThemeColors();
+
+  const isEditing = entryId !== undefined;
+  const detail = useTransaction(entryId ?? null);
   const create = useCreateTransaction();
-  const [formError, setFormError] = useState<string | null>(null);
+  const update = useUpdateTransaction();
+  const remove = useDeleteTransaction();
 
   const [today] = useState(() => todayIso());
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const prefilledId = useRef<number | null>(null);
+
   const {
     control,
+    getValues,
     handleSubmit,
+    reset,
     setError,
     setValue,
     clearErrors,
     formState: { errors },
   } = useForm<EntryFormValues, unknown, TransactionInput>({
     resolver: zodResolver(transactionInputSchema),
-    defaultValues: {
-      kind: 'expense',
-      amountMinor: 0,
-      date: today,
-      description: '',
-      note: null,
-      categoryId: null,
-    },
+    defaultValues: blankValues(today),
   });
 
+  // Prefill once per entry id: a background refetch must not overwrite edits.
+  useEffect(() => {
+    if (!detail.data || prefilledId.current === detail.data.id) return;
+
+    prefilledId.current = detail.data.id;
+    reset(valuesFromDetail(detail.data));
+  }, [detail.data, reset]);
+
   const kind = useWatch({ control, name: 'kind' }) ?? 'expense';
+  const date = useWatch({ control, name: 'date' }) ?? today;
   const categoryGroups = useCategoryGroups(kind);
 
   const fieldError = (field: EntryFormField): string | undefined => {
@@ -79,29 +123,148 @@ export function EntryForm() {
     return t(transactionMessageKeyFor(field, error.type ?? ''));
   };
 
+  const applyErrors = (resultErrors: TransactionValidationError[]) => {
+    for (const error of resultErrors) {
+      if (isFormField(error.field)) {
+        setError(error.field, { type: 'server', message: error.messageKey });
+      } else {
+        setFormError(error.messageKey);
+      }
+    }
+  };
+
+  const close = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
+
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
 
     try {
-      const result = await create.mutateAsync(values);
+      const result =
+        entryId === undefined
+          ? await create.mutateAsync(values)
+          : await update.mutateAsync({ id: entryId, input: values });
 
-      if (result.ok) {
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
+      if (!result.ok) {
+        applyErrors(result.errors);
         return;
       }
 
-      for (const error of result.errors) {
-        if (isFormField(error.field)) {
-          setError(error.field, { type: 'server', message: error.messageKey });
-        } else {
-          setFormError(error.messageKey);
-        }
+      if (entryId !== undefined) {
+        close();
+        return;
       }
+
+      setSaved(true);
     } catch {
       setFormError('transactions.errors.unexpected');
     }
   });
+
+  const handleDelete = async (id: number) => {
+    setFormError(null);
+
+    try {
+      const result = await remove.mutateAsync(id);
+      if (result.ok) {
+        close();
+        return;
+      }
+      applyErrors(result.errors);
+    } catch {
+      setFormError('transactions.errors.unexpected');
+    }
+  };
+
+  const confirmDelete = () => {
+    if (entryId === undefined) return;
+
+    Alert.alert(t('entry.deleteTitle'), t('entry.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('entry.delete'),
+        style: 'destructive',
+        onPress: () => {
+          void handleDelete(entryId);
+        },
+      },
+    ]);
+  };
+
+  // Rapid entry: keep kind, date, and category, clear only the per-entry text.
+  const handleAddAnother = () => {
+    const current = getValues();
+    reset({
+      kind: current.kind ?? 'expense',
+      amountMinor: 0,
+      date: current.date ?? today,
+      description: '',
+      note: null,
+      categoryId: current.categoryId ?? null,
+    });
+    setSaved(false);
+    setFormError(null);
+  };
+
+  const isBusy = create.isPending || update.isPending || remove.isPending;
+
+  if (isEditing && detail.isPending) {
+    return (
+      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className="text-sm text-text-muted">{t('common.loading')}</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (isEditing && detail.isError) {
+    return (
+      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View className="flex-1 items-center justify-center gap-4 px-6">
+          <Text className="text-center text-base text-text">{t('common.error')}</Text>
+          <Button label={t('common.retry')} onPress={() => void detail.refetch()} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (isEditing && detail.data === null) {
+    return (
+      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View className="flex-1 justify-center px-6">
+          <EmptyState
+            icon="alert-circle-outline"
+            title={t('transactions.errors.notFound')}
+            body={t('entry.notFoundBody')}
+            action={<Button label={t('common.close')} variant="secondary" onPress={close} />}
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (saved) {
+    return (
+      <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <View className="flex-1 justify-center px-6">
+          <EmptyState
+            icon="check-circle-outline"
+            title={t('entry.saved')}
+            body={t('entry.savedBody')}
+            action={
+              <View className="w-full gap-3">
+                <Button label={t('entry.addAnother')} icon="plus" onPress={handleAddAnother} />
+                <Button label={t('common.close')} variant="secondary" onPress={close} />
+              </View>
+            }
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   const amountError = fieldError('amountMinor');
   const descriptionError = fieldError('description');
@@ -194,18 +357,23 @@ export function EntryForm() {
         <View className="gap-1">
           <Text className="text-sm font-medium text-text-muted">{t('entry.date')}</Text>
           <View className="rounded-2xl border border-border bg-surface-raised px-4 py-3">
-            <Text className="text-base text-text">{f.longDate(today)}</Text>
+            <Text className="text-base text-text">{f.longDate(date)}</Text>
           </View>
         </View>
 
         {formError ? <Text className="text-center text-sm text-danger">{t(formError)}</Text> : null}
 
-        <Button
-          label={t('common.save')}
-          icon="check"
-          onPress={onSubmit}
-          disabled={create.isPending}
-        />
+        <Button label={t('common.save')} icon="check" onPress={onSubmit} disabled={isBusy} />
+
+        {isEditing ? (
+          <Button
+            label={t('entry.delete')}
+            variant="danger"
+            icon="trash-can-outline"
+            onPress={confirmDelete}
+            disabled={isBusy}
+          />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

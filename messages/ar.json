@@ -56,13 +56,21 @@
   },
   "entry": {
     "title": "قيد جديد",
+    "editTitle": "تعديل القيد",
     "kind": "النوع",
     "kindExpense": "مصروف",
     "kindIncome": "دخل",
     "amount": "المبلغ",
     "description": "الوصف",
     "descriptionPlaceholder": "وصف اختياري",
-    "date": "التاريخ"
+    "date": "التاريخ",
+    "saved": "تم حفظ القيد",
+    "savedBody": "أضف قيدًا آخر أو أغلق هذا النموذج.",
+    "addAnother": "إضافة قيد آخر",
+    "delete": "حذف القيد",
+    "deleteTitle": "حذف هذا القيد؟",
+    "deleteBody": "سيتم حذف هذا القيد نهائيًا. لا يمكن التراجع.",
+    "notFoundBody": "ربما تم حذفه."
   },
   "transactions": {
     "errors": {

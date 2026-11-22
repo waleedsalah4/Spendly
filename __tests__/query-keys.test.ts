@@ -11,6 +11,7 @@ describe('queryKeys.transactions', () => {
       queryKeys.transactions.totals(NOVEMBER),
       queryKeys.transactions.breakdown(NOVEMBER),
       queryKeys.transactions.day('2026-11-18'),
+      queryKeys.transactions.detail(7),
     ];
 
     for (const key of keys) {
@@ -25,12 +26,14 @@ describe('queryKeys.transactions', () => {
     expect(queryKeys.transactions.day('2026-11-18')).not.toEqual(
       queryKeys.transactions.day('2026-11-19'),
     );
+    expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.detail(8));
   });
 
   it('does not collide across query shapes', () => {
     expect(queryKeys.transactions.totals(NOVEMBER)).not.toEqual(
       queryKeys.transactions.breakdown(NOVEMBER),
     );
+    expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.day('2026-11-18'));
   });
 });
 
