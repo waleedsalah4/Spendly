@@ -24,6 +24,9 @@ export type {
   TransactionValidationError,
 } from '@/services/transactions';
 
+/** The shared write schema, so the form validates with the service contract. */
+export { transactionInputSchema, transactionMessageKeyFor } from '@/services/transactions';
+
 /**
  * Data hooks for entry reads and writes (plan §4.3). Screens and components
  * call these instead of touching SQLite, React Query, or repositories; keys

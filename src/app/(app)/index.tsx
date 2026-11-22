@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -28,8 +28,6 @@ export default function TodayScreen() {
   const incomeMinor = totals.data?.incomeMinor ?? 0;
   const entries = dayEntries.data ?? [];
 
-  const showComingSoon = () => Alert.alert(t('common.comingSoon'), t('common.comingSoonBody'));
-
   return (
     <Screen title={t('app.name')} subtitle={f.longDate(today)}>
       <MonthSummaryCard
@@ -42,7 +40,7 @@ export default function TodayScreen() {
       <EntriesCard entries={entries} isPending={dayEntries.isPending} />
 
       <View className="gap-3">
-        <Button label={t('home.addEntry')} icon="plus" onPress={showComingSoon} />
+        <Button label={t('home.addEntry')} icon="plus" onPress={() => router.push('/entry')} />
         <Button
           label={t('home.viewReports')}
           variant="secondary"

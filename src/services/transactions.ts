@@ -108,7 +108,8 @@ interface ValidationIssue {
   path: PropertyKey[];
 }
 
-function messageKeyFor(field: string, code: string): string {
+/** Map a zod issue to the same stable message key the service returns. */
+export function transactionMessageKeyFor(field: string, code: string): string {
   switch (field) {
     case 'kind':
       return TRANSACTION_ERROR_KEYS.kind;
@@ -131,7 +132,7 @@ function messageKeyFor(field: string, code: string): string {
 function toValidationErrors(issues: readonly ValidationIssue[]): TransactionValidationError[] {
   return issues.map((issue) => {
     const field = issue.path.length > 0 ? String(issue.path[0]) : 'form';
-    return { field, messageKey: messageKeyFor(field, issue.code) };
+    return { field, messageKey: transactionMessageKeyFor(field, issue.code) };
   });
 }
 

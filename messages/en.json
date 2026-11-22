@@ -48,6 +48,32 @@
     "noResultsBody": "Try a different word.",
     "clearSearch": "Clear search"
   },
+  "entry": {
+    "title": "New entry",
+    "kind": "Type",
+    "kindExpense": "Expense",
+    "kindIncome": "Income",
+    "amount": "Amount",
+    "description": "Description",
+    "descriptionPlaceholder": "Optional description",
+    "date": "Date"
+  },
+  "transactions": {
+    "errors": {
+      "invalid": "Check the highlighted field.",
+      "kind": "Choose expense or income.",
+      "amount": "Enter a valid amount.",
+      "amountPositive": "Amount must be greater than zero.",
+      "date": "Choose a valid date.",
+      "dateFormat": "Use the date format YYYY-MM-DD.",
+      "category": "Choose a valid category.",
+      "categoryNotFound": "This category no longer exists.",
+      "categoryKindMismatch": "This category does not match the entry type.",
+      "id": "Invalid entry.",
+      "notFound": "This entry no longer exists.",
+      "unexpected": "Could not save. Please try again."
+    }
+  },
   "home": {
     "monthSpend": "Spent this month",
     "monthIncome": "Income this month",

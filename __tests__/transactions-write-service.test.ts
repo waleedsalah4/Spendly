@@ -5,6 +5,7 @@ import {
   createTransaction,
   deleteTransaction,
   TRANSACTION_ERROR_KEYS,
+  transactionMessageKeyFor,
   updateTransaction,
   type TransactionInput,
 } from '@/services/transactions';
@@ -323,5 +324,27 @@ describe('deleteTransaction', () => {
       ok: false,
       errors: [{ field: 'form', messageKey: TRANSACTION_ERROR_KEYS.unexpected }],
     });
+  });
+});
+
+describe('transactionMessageKeyFor', () => {
+  it('maps fields and zod codes to the service message keys', () => {
+    expect(transactionMessageKeyFor('amountMinor', 'too_small')).toBe(
+      TRANSACTION_ERROR_KEYS.amountPositive,
+    );
+    expect(transactionMessageKeyFor('amountMinor', 'invalid_type')).toBe(
+      TRANSACTION_ERROR_KEYS.amount,
+    );
+    expect(transactionMessageKeyFor('date', 'invalid_format')).toBe(
+      TRANSACTION_ERROR_KEYS.dateFormat,
+    );
+    expect(transactionMessageKeyFor('date', 'custom')).toBe(TRANSACTION_ERROR_KEYS.date);
+    expect(transactionMessageKeyFor('kind', 'invalid_value')).toBe(TRANSACTION_ERROR_KEYS.kind);
+    expect(transactionMessageKeyFor('categoryId', 'invalid_type')).toBe(
+      TRANSACTION_ERROR_KEYS.category,
+    );
+    expect(transactionMessageKeyFor('unknown', 'invalid_type')).toBe(
+      TRANSACTION_ERROR_KEYS.invalid,
+    );
   });
 });

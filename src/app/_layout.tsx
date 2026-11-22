@@ -79,6 +79,15 @@ function AppShell() {
           flashes white between screens in dark mode. */}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(app)" />
+        <Stack.Screen
+          name="entry"
+          options={{
+            presentation: 'modal',
+            headerShown: true,
+            headerStyle: { backgroundColor: colors.surface },
+            headerTintColor: colors.text,
+          }}
+        />
       </Stack>
     </>
   );

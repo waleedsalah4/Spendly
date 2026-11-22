@@ -54,6 +54,32 @@
     "noResultsBody": "جرّب كلمة أخرى.",
     "clearSearch": "مسح البحث"
   },
+  "entry": {
+    "title": "قيد جديد",
+    "kind": "النوع",
+    "kindExpense": "مصروف",
+    "kindIncome": "دخل",
+    "amount": "المبلغ",
+    "description": "الوصف",
+    "descriptionPlaceholder": "وصف اختياري",
+    "date": "التاريخ"
+  },
+  "transactions": {
+    "errors": {
+      "invalid": "تحقق من الحقل المحدد.",
+      "kind": "اختر مصروفًا أو دخلًا.",
+      "amount": "أدخل مبلغًا صحيحًا.",
+      "amountPositive": "يجب أن يكون المبلغ أكبر من صفر.",
+      "date": "اختر تاريخًا صحيحًا.",
+      "dateFormat": "صيغة التاريخ غير صحيحة.",
+      "category": "اختر فئة صحيحة.",
+      "categoryNotFound": "هذه الفئة لم تعد موجودة.",
+      "categoryKindMismatch": "هذه الفئة لا تطابق نوع القيد.",
+      "id": "قيد غير صالح.",
+      "notFound": "هذا القيد لم يعد موجودًا.",
+      "unexpected": "تعذّر الحفظ. حاول مرة أخرى."
+    }
+  },
   "home": {
     "monthSpend": "مصروف هذا الشهر",
     "monthIncome": "دخل هذا الشهر",
