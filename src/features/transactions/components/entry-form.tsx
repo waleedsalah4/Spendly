@@ -14,6 +14,7 @@ import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
+import { DateField } from '@/features/transactions/components/date-field';
 import {
   transactionInputSchema,
   transactionMessageKeyFor,
@@ -25,7 +26,6 @@ import {
   type TransactionInput,
   type TransactionValidationError,
 } from '@/features/transactions/hooks';
-import { useFormatters } from '@/hooks/use-formatters';
 import { Spacing } from '@/lib/theme/tokens';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
@@ -64,16 +64,18 @@ function valuesFromDetail(detail: TransactionDetail): EntryFormValues {
 interface EntryFormProps {
   /** When set, the form edits this entry; otherwise it creates a new one. */
   entryId?: number;
+  /** Pre-dated create, used by a day view or calendar (plan §5.2). */
+  defaultDate?: string;
 }
 
 /**
- * Entry form (plan §5.2 / phase 2.6). Create mode saves and offers "Add
+ * Entry form (plan §5.2 / phase 2.7). Create mode saves and offers "Add
  * another"; edit mode prefills from `useTransaction`, saves in place, and
- * deletes after an `Alert` confirmation. The date stays read-only until 2.7.
+ * deletes after an `Alert` confirmation. The date is editable through the
+ * native picker, and `defaultDate` lets a day view open the form on that day.
  */
-export function EntryForm({ entryId }: EntryFormProps) {
+export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
   const { t } = useTranslation();
-  const f = useFormatters();
   const colors = useThemeColors();
 
   const isEditing = entryId !== undefined;
@@ -82,7 +84,7 @@ export function EntryForm({ entryId }: EntryFormProps) {
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
 
-  const [today] = useState(() => todayIso());
+  const [initialDate] = useState(() => defaultDate ?? todayIso());
   const [formError, setFormError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const prefilledId = useRef<number | null>(null);
@@ -98,7 +100,7 @@ export function EntryForm({ entryId }: EntryFormProps) {
     formState: { errors },
   } = useForm<EntryFormValues, unknown, TransactionInput>({
     resolver: zodResolver(transactionInputSchema),
-    defaultValues: blankValues(today),
+    defaultValues: blankValues(initialDate),
   });
 
   // Prefill once per entry id: a background refetch must not overwrite edits.
@@ -110,7 +112,6 @@ export function EntryForm({ entryId }: EntryFormProps) {
   }, [detail.data, reset]);
 
   const kind = useWatch({ control, name: 'kind' }) ?? 'expense';
-  const date = useWatch({ control, name: 'date' }) ?? today;
   const categoryGroups = useCategoryGroups(kind);
 
   const fieldError = (field: EntryFormField): string | undefined => {
@@ -199,7 +200,7 @@ export function EntryForm({ entryId }: EntryFormProps) {
     reset({
       kind: current.kind ?? 'expense',
       amountMinor: 0,
-      date: current.date ?? today,
+      date: current.date ?? initialDate,
       description: '',
       note: null,
       categoryId: current.categoryId ?? null,
@@ -354,12 +355,18 @@ export function EntryForm({ entryId }: EntryFormProps) {
           {categoryError ? <Text className="text-xs text-danger">{categoryError}</Text> : null}
         </View>
 
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-text-muted">{t('entry.date')}</Text>
-          <View className="rounded-2xl border border-border bg-surface-raised px-4 py-3">
-            <Text className="text-base text-text">{f.longDate(date)}</Text>
-          </View>
-        </View>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field }) => (
+            <DateField
+              value={field.value}
+              onChange={field.onChange}
+              label={t('entry.date')}
+              error={fieldError('date')}
+            />
+          )}
+        />
 
         {formError ? <Text className="text-center text-sm text-danger">{t(formError)}</Text> : null}
 

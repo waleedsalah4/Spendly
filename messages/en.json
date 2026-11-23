@@ -12,6 +12,8 @@
   "common": {
     "save": "Save",
     "cancel": "Cancel",
+    "done": "Done",
+    "today": "Today",
     "submit": "Submit",
     "close": "Close",
     "show": "Show",
