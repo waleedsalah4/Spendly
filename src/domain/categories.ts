@@ -24,6 +24,29 @@ export interface CategoryGroup {
   children: CategoryNode[];
 }
 
+/**
+ * Palette offered by the inline category create form (plan §5.2 / phase 2.9).
+ * The values are data, not translated strings.
+ */
+export const CATEGORY_COLORS = [
+  '#ef4444',
+  '#f97316',
+  '#f59e0b',
+  '#eab308',
+  '#84cc16',
+  '#22c55e',
+  '#10b981',
+  '#14b8a6',
+  '#06b6d4',
+  '#3b82f6',
+  '#6366f1',
+  '#8b5cf6',
+  '#a855f7',
+  '#d946ef',
+  '#ec4899',
+  '#64748b',
+] as const;
+
 function compareNodes(a: CategoryNode, b: CategoryNode): number {
   if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
   if (a.name !== b.name) return a.name < b.name ? -1 : 1;

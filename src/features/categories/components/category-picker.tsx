@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
-import { filterCategoryGroups, type CategoryGroup } from '@/domain/categories';
+import { filterCategoryGroups, type CategoryGroup, type CategoryKind } from '@/domain/categories';
 import { Spacing } from '@/lib/theme/tokens';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
+
+import { CategoryCreateForm } from './category-create-form';
 
 interface CategoryPickerProps {
   /** Groups built by `useCategoryGroups` or `buildCategoryGroups`. */
@@ -13,6 +15,10 @@ interface CategoryPickerProps {
   /** `null` selects Uncategorized. */
   selectedId: number | null;
   onSelect: (categoryId: number | null) => void;
+  /** Kind of the categories in `groups`; a new category inherits it. */
+  kind: CategoryKind;
+  /** Show the inline create action. Defaults to false (read-only picker). */
+  allowCreate?: boolean;
   /** True while the category query is still loading. */
   isPending?: boolean;
   /** Field label; defaults to the picker title. */
@@ -21,15 +27,16 @@ interface CategoryPickerProps {
 }
 
 /**
- * Read-only category picker (plan §5.2): grouped parent → children with an
- * Arabic-aware search and an Uncategorized option. It owns only the search
- * text; the selected category comes from the form, so the component stays
- * presentational and can be reused by budgets later.
+ * Category picker (plan §5.2): grouped parent → children with an Arabic-aware
+ * search and an Uncategorized option. It owns the search text and, when
+ * `allowCreate` is set, an inline create form that selects the new category.
  */
 export function CategoryPicker({
   groups,
   selectedId,
   onSelect,
+  kind,
+  allowCreate = false,
   isPending = false,
   title,
   className = '',
@@ -37,6 +44,7 @@ export function CategoryPicker({
   const { t } = useTranslation();
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
 
   const visible = filterCategoryGroups(groups, query);
   const hasQuery = query.trim().length > 0;
@@ -46,77 +54,108 @@ export function CategoryPicker({
     <View className={`gap-2 ${className}`}>
       {heading ? <Text className="text-sm font-medium text-text-muted">{heading}</Text> : null}
 
-      <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface px-3">
-        <Icon name="magnify" size={18} color={colors.textSubtle} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('categories.searchPlaceholder')}
-          placeholderTextColor={colors.textSubtle}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          accessibilityLabel={t('categories.searchPlaceholder')}
-          className="flex-1 py-3 text-base text-text"
+      {creating ? (
+        <CategoryCreateForm
+          key={kind}
+          kind={kind}
+          parents={groups.map((group) => group.parent)}
+          onCreated={(id) => {
+            setCreating(false);
+            setQuery('');
+            onSelect(id);
+          }}
+          onCancel={() => setCreating(false)}
         />
-        {hasQuery ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('categories.clearSearch')}
-            hitSlop={8}
-            onPress={() => setQuery('')}
-          >
-            <Icon name="close-circle" size={18} color={colors.textSubtle} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {isPending ? (
-        <View className="rounded-2xl border border-border bg-surface px-4 py-6">
-          <Text className="text-center text-sm text-text-muted">{t('common.loading')}</Text>
-        </View>
       ) : (
-        <View className="overflow-hidden rounded-2xl border border-border bg-surface">
-          <CategoryOption
-            label={t('common.uncategorized')}
-            color={colors.textSubtle}
-            selected={selectedId === null}
-            onPress={() => onSelect(null)}
-            first
-          />
+        <>
+          <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface px-3">
+            <Icon name="magnify" size={18} color={colors.textSubtle} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('categories.searchPlaceholder')}
+              placeholderTextColor={colors.textSubtle}
+              autoCorrect={false}
+              autoCapitalize="none"
+              returnKeyType="search"
+              accessibilityLabel={t('categories.searchPlaceholder')}
+              className="flex-1 py-3 text-base text-text"
+            />
+            {hasQuery ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('categories.clearSearch')}
+                hitSlop={8}
+                onPress={() => setQuery('')}
+              >
+                <Icon name="close-circle" size={18} color={colors.textSubtle} />
+              </Pressable>
+            ) : null}
+          </View>
 
-          {visible.map((group) => (
-            <View key={group.parent.id}>
+          {isPending ? (
+            <View className="rounded-2xl border border-border bg-surface px-4 py-6">
+              <Text className="text-center text-sm text-text-muted">{t('common.loading')}</Text>
+            </View>
+          ) : (
+            <View className="overflow-hidden rounded-2xl border border-border bg-surface">
+              {allowCreate ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('categories.add')}
+                  onPress={() => setCreating(true)}
+                  className="flex-row items-center gap-3 border-b border-border px-4 py-3"
+                  style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                >
+                  <Icon name="plus-circle-outline" size={18} color={colors.primary} />
+                  <Text className="flex-1 text-base font-medium text-primary">
+                    {t('categories.add')}
+                  </Text>
+                </Pressable>
+              ) : null}
+
               <CategoryOption
-                label={group.parent.name}
-                color={group.parent.color}
-                selected={selectedId === group.parent.id}
-                onPress={() => onSelect(group.parent.id)}
+                label={t('common.uncategorized')}
+                color={colors.textSubtle}
+                selected={selectedId === null}
+                onPress={() => onSelect(null)}
+                first
               />
-              {group.children.map((child) => (
-                <CategoryOption
-                  key={child.id}
-                  label={child.name}
-                  color={child.color}
-                  selected={selectedId === child.id}
-                  onPress={() => onSelect(child.id)}
-                  indent
-                />
-              ))}
-            </View>
-          ))}
 
-          {visible.length === 0 ? (
-            <View className="border-t border-border px-4 py-6">
-              <Text className="text-center text-sm font-medium text-text">
-                {hasQuery ? t('categories.noResults') : t('categories.emptyTitle')}
-              </Text>
-              <Text className="mt-1 text-center text-xs text-text-muted">
-                {hasQuery ? t('categories.noResultsBody') : t('categories.emptyBody')}
-              </Text>
+              {visible.map((group) => (
+                <View key={group.parent.id}>
+                  <CategoryOption
+                    label={group.parent.name}
+                    color={group.parent.color}
+                    selected={selectedId === group.parent.id}
+                    onPress={() => onSelect(group.parent.id)}
+                  />
+                  {group.children.map((child) => (
+                    <CategoryOption
+                      key={child.id}
+                      label={child.name}
+                      color={child.color}
+                      selected={selectedId === child.id}
+                      onPress={() => onSelect(child.id)}
+                      indent
+                    />
+                  ))}
+                </View>
+              ))}
+
+              {visible.length === 0 ? (
+                <View className="border-t border-border px-4 py-6">
+                  <Text className="text-center text-sm font-medium text-text">
+                    {hasQuery ? t('categories.noResults') : t('categories.emptyTitle')}
+                  </Text>
+                  <Text className="mt-1 text-center text-xs text-text-muted">
+                    {hasQuery ? t('categories.noResultsBody') : t('categories.emptyBody')}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
+          )}
+        </>
       )}
     </View>
   );

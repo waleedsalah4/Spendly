@@ -348,6 +348,8 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
                 groups={categoryGroups.data ?? []}
                 selectedId={field.value ?? null}
                 onSelect={field.onChange}
+                kind={kind}
+                allowCreate
                 isPending={categoryGroups.isPending}
               />
             )}

@@ -48,7 +48,28 @@
     "emptyBody": "Categories will appear here once they exist.",
     "noResults": "No matches",
     "noResultsBody": "Try a different word.",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "add": "New category",
+    "newTitle": "New category",
+    "name": "Name",
+    "namePlaceholder": "Category name",
+    "parent": "Parent category",
+    "noParent": "Top level",
+    "kind": "Type",
+    "color": "Colour",
+    "create": "Create category",
+    "errors": {
+      "invalid": "Check the highlighted field.",
+      "name": "Enter a category name.",
+      "nameLength": "Keep the name short.",
+      "kind": "Choose a valid category type.",
+      "parent": "Choose a valid parent category.",
+      "parentNotFound": "This parent category no longer exists.",
+      "parentKind": "The parent must have the same type as the category.",
+      "parentDepth": "A subcategory cannot be used as a parent.",
+      "color": "Choose a valid colour.",
+      "unexpected": "Could not save. Please try again."
+    }
   },
   "entry": {
     "title": "New entry",
