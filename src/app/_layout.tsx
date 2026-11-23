@@ -88,6 +88,14 @@ function AppShell() {
             headerTintColor: colors.text,
           }}
         />
+        <Stack.Screen
+          name="day/[date]"
+          options={{
+            headerShown: true,
+            headerStyle: { backgroundColor: colors.surface },
+            headerTintColor: colors.text,
+          }}
+        />
       </Stack>
     </>
   );

@@ -11,16 +11,27 @@ interface EntriesCardProps {
   entries: TransactionListItem[];
   isPending: boolean;
   onSelectEntry: (id: number) => void;
+  /** Defaults to Today's copy; the day view passes its own heading and empty state. */
+  title?: string;
+  emptyTitle?: string;
+  emptyBody?: string;
 }
 
-/** Today's entries: count header, loading/empty states, and the entry rows. */
-export function EntriesCard({ entries, isPending, onSelectEntry }: EntriesCardProps) {
+/** A day's entries: count header, loading/empty states, and the entry rows. */
+export function EntriesCard({
+  entries,
+  isPending,
+  onSelectEntry,
+  title,
+  emptyTitle,
+  emptyBody,
+}: EntriesCardProps) {
   const { t } = useTranslation();
 
   return (
     <Card className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-text">{t('home.recent')}</Text>
+        <Text className="text-base font-semibold text-text">{title ?? t('home.recent')}</Text>
         <Text className="text-xs text-text-muted">
           {t('common.entries', { count: entries.length })}
         </Text>
@@ -31,8 +42,8 @@ export function EntriesCard({ entries, isPending, onSelectEntry }: EntriesCardPr
       ) : entries.length === 0 ? (
         <EmptyState
           icon="receipt-text-outline"
-          title={t('home.emptyTitle')}
-          body={t('home.emptyBody')}
+          title={emptyTitle ?? t('home.emptyTitle')}
+          body={emptyBody ?? t('home.emptyBody')}
         />
       ) : (
         entries.map((entry) => (

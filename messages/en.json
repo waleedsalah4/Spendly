@@ -96,6 +96,21 @@
     "recent": "Today's entries",
     "viewReports": "View reports"
   },
+  "day": {
+    "title": "Day",
+    "totalSpent": "Spent on this day",
+    "income": "Income",
+    "entries": "Entries on this day",
+    "emptyTitle": "No entries on this day",
+    "emptyBody": "Add an entry to backfill this day.",
+    "addEntry": "Add entry for this day",
+    "previous": "Previous day",
+    "next": "Next day",
+    "jumpToDate": "Jump to date",
+    "invalidTitle": "Invalid date",
+    "invalidBody": "This day link is not valid. Pick a real calendar day.",
+    "goToday": "Go to today"
+  },
   "budget": {
     "title": "Budget",
     "emptyTitle": "No budget yet",

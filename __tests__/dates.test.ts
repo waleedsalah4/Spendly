@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isValidIsoDate } from '@/domain/dates';
+import { addDaysIso, isValidIsoDate } from '@/domain/dates';
 
 describe('isValidIsoDate', () => {
   it('accepts real calendar days in YYYY-MM-DD form', () => {
@@ -29,5 +29,19 @@ describe('isValidIsoDate', () => {
     expect(isValidIsoDate('2026-04-31')).toBe(false);
     expect(isValidIsoDate('2026-13-01')).toBe(false);
     expect(isValidIsoDate('2026-00-10')).toBe(false);
+  });
+});
+
+describe('addDaysIso', () => {
+  it('moves across month and year boundaries', () => {
+    expect(addDaysIso('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDaysIso('2026-01-01', -1)).toBe('2025-12-31');
+    expect(addDaysIso('2026-11-23', 7)).toBe('2026-11-30');
+  });
+
+  it('keeps leap days valid', () => {
+    expect(addDaysIso('2024-02-28', 1)).toBe('2024-02-29');
+    expect(addDaysIso('2024-02-29', 1)).toBe('2024-03-01');
+    expect(addDaysIso('2026-02-28', 1)).toBe('2026-03-01');
   });
 });

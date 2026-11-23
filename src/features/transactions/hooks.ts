@@ -52,6 +52,19 @@ export function useDayEntries(isoDate: string) {
   });
 }
 
+/**
+ * Totals for one day. A one-day `DatePeriod` reuses the SQL totals query, so the
+ * day view gets the same expense/income/count shape as the month view.
+ */
+export function useDayTotals(isoDate: string) {
+  const db = useSQLiteContext();
+  const period: DatePeriod = { start: isoDate, end: isoDate };
+  return useQuery({
+    queryKey: queryKeys.transactions.totals(period),
+    queryFn: () => readPeriodTotals(db, period),
+  });
+}
+
 export function useCategoryBreakdown(period: DatePeriod) {
   const db = useSQLiteContext();
   return useQuery({
