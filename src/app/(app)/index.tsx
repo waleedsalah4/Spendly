@@ -41,6 +41,8 @@ export default function TodayScreen() {
         entries={entries}
         isPending={dayEntries.isPending}
         onSelectEntry={(id) => router.push({ pathname: '/entry', params: { id: String(id) } })}
+        actionLabel={t('home.viewDay')}
+        onPressAction={() => router.push({ pathname: '/day/[date]', params: { date: today } })}
       />
 
       <View className="gap-3">

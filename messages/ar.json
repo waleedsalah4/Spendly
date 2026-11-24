@@ -26,8 +26,6 @@
     "signOut": "تسجيل الخروج",
     "language": "اللغة",
     "theme": "المظهر",
-    "comingSoon": "قريبًا",
-    "comingSoonBody": "هذه الشاشة ستأتي في المرحلة التالية.",
     "restartRequiredTitle": "إعادة التشغيل مطلوبة",
     "restartRequiredBody": "أعد تشغيل التطبيق لتطبيق اتجاه الواجهة الجديد.",
     "restartNow": "إعادة التشغيل الآن",
@@ -121,6 +119,7 @@
     "emptyBody": "أضف أول مصروف لليوم وسيظهر هنا.",
     "addEntry": "إضافة مصروف",
     "recent": "قيود اليوم",
+    "viewDay": "عرض اليوم",
     "viewReports": "عرض التقارير"
   },
   "day": {

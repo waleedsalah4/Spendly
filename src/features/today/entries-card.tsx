@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { Icon } from '@/components/ui/icon';
 import type { TransactionListItem } from '@/features/transactions/hooks';
+import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 import { EntryRow } from './entry-row';
 
@@ -15,9 +17,12 @@ interface EntriesCardProps {
   title?: string;
   emptyTitle?: string;
   emptyBody?: string;
+  /** Optional footer link, e.g. Today → the full day view. */
+  actionLabel?: string;
+  onPressAction?: () => void;
 }
 
-/** A day's entries: count header, loading/empty states, and the entry rows. */
+/** A day's entries: count header, loading/empty states, entry rows, optional link. */
 export function EntriesCard({
   entries,
   isPending,
@@ -25,8 +30,12 @@ export function EntriesCard({
   title,
   emptyTitle,
   emptyBody,
+  actionLabel,
+  onPressAction,
 }: EntriesCardProps) {
   const { t } = useTranslation();
+  const colors = useThemeColors();
+  const hasAction = Boolean(actionLabel && onPressAction);
 
   return (
     <Card className="gap-2">
@@ -50,6 +59,23 @@ export function EntriesCard({
           <EntryRow key={entry.id} entry={entry} onPress={() => onSelectEntry(entry.id)} />
         ))
       )}
+
+      {hasAction ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          onPress={onPressAction}
+          className="mt-1 flex-row items-center justify-end gap-1 border-t border-border pt-3"
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text className="text-sm font-medium text-primary">{actionLabel}</Text>
+          <Icon
+            name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
+            size={16}
+            color={colors.primary}
+          />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }

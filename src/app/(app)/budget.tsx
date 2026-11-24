@@ -1,7 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Alert } from 'react-native';
 
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
@@ -44,13 +42,6 @@ export default function BudgetScreen() {
           icon="wallet-outline"
           title={t('budget.emptyTitle')}
           body={t('budget.emptyBody')}
-          action={
-            <Button
-              label={t('budget.create')}
-              icon="plus"
-              onPress={() => Alert.alert(t('common.comingSoon'), t('common.comingSoonBody'))}
-            />
-          }
         />
       </Card>
     </Screen>

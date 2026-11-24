@@ -26,8 +26,6 @@
     "signOut": "Sign out",
     "language": "Language",
     "theme": "Theme",
-    "comingSoon": "Coming soon",
-    "comingSoonBody": "This screen arrives in the next milestone.",
     "restartRequiredTitle": "Restart required",
     "restartRequiredBody": "Restart the app to apply the new layout direction.",
     "restartNow": "Restart now",
@@ -115,6 +113,7 @@
     "emptyBody": "Add your first expense for today — it will show up here.",
     "addEntry": "Add expense",
     "recent": "Today's entries",
+    "viewDay": "View day",
     "viewReports": "View reports"
   },
   "day": {
