@@ -4,7 +4,6 @@ import { Screen } from '@/components/ui/screen';
 import { AboutSection } from '@/features/settings/about-section';
 import { AppearanceSection } from '@/features/settings/appearance-section';
 import { DataSection } from '@/features/settings/data-section';
-import { DeveloperSection } from '@/features/settings/developer-section';
 import { LanguageSection } from '@/features/settings/language-section';
 import { RegionalSection } from '@/features/settings/regional-section';
 
@@ -21,7 +20,6 @@ export default function SettingsScreen() {
       <LanguageSection />
       <RegionalSection />
       <DataSection />
-      <DeveloperSection />
       <AboutSection />
     </Screen>
   );

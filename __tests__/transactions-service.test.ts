@@ -3,7 +3,6 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { countActiveCategories } from '@/services/categories';
 import {
-  clearAllTransactions,
   countAllTransactions,
   readCategoryBreakdown,
   readDayEntries,
@@ -212,14 +211,5 @@ describe('countAllTransactions', () => {
 
     const empty = setup(null);
     await expect(countAllTransactions(empty.db)).resolves.toBe(0);
-  });
-});
-
-describe('clearAllTransactions', () => {
-  it('deletes every transaction in one statement', async () => {
-    const { fake, db } = setup();
-
-    await expect(clearAllTransactions(db)).resolves.toBeUndefined();
-    expect(fake.calls[0]?.sql).toBe('DELETE FROM transactions');
   });
 });

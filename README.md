@@ -9,18 +9,17 @@ recorded in `DECISIONS/DECISIONS.md`.
 
 ## Status
 
-Milestone 1 (foundation) is in place:
+Milestone 2 (core entry loop) is in place:
 
-- Expo Router tab shell (Today / Budget / Reports / Settings) with placeholders.
-- SQLite database with a forward-only migration system, seed categories (EN/AR) and settings.
-- Theme (light/dark/system) and language (system/EN/AR) with RTL handling.
+- Today with the month summary, today's entries, and links to the day view and reports.
+- Entry create, edit, delete, and "add another", with amount, description, category, kind, and a backfill date.
+- Day view at `/day/[date]`: day total, previous/next navigation, jump-to-date, and add-for-that-day.
+- Grouped category picker with inline category create (name, parent, kind, colour).
+- SQLite database with a forward-only migration system, seed categories (EN/AR), and settings.
+- Theme (light/dark/system), language (system/EN/AR), and RTL handling.
 - Money/date/digit formatters and Arabic search normalisation, with Jest tests.
-- Dev-only demo data so the starter screens have something to render.
 
-Milestone 1.5 (architecture guardrails) is done too: screens are composition-only, reads
-and writes flow through feature hooks → services, and ESLint blocks layer violations.
-
-Real screens start in milestone 2.
+The Budget tab is a read-only scaffold; budgets arrive in milestone 5.
 
 ## Commands
 
@@ -50,7 +49,7 @@ src/app/(app)           Tab screens — composition only
 src/components/ui       Reusable primitives (card, button, segmented, screen…)
 src/db                  Schema, migrations, seed data, SQL-only repositories
 src/domain              Pure, tested logic: money, dates, periods, text
-src/features            Feature UI + hooks: today, reports, transactions, settings
+src/features            Feature UI + hooks: today, day, categories, transactions, reports, settings
 src/hooks               Shared UI hooks (formatters, restart prompt)
 src/lib                 Query client/keys, i18n setup and RTL switching, theme tokens
 src/services            Use cases: read services and zod-validated writes

@@ -64,18 +64,6 @@ export const SEED_CATEGORIES: SeedGroup[] = [
   { key: 'other_income', kind: 'income', en: 'Other income', ar: 'دخل آخر', color: '#14b8a6' },
 ];
 
-const seedNames = new Map<string, { en: string; ar: string }>();
-for (const group of SEED_CATEGORIES) {
-  seedNames.set(group.key, { en: group.en, ar: group.ar });
-  for (const child of group.children ?? []) {
-    seedNames.set(child.key, { en: child.en, ar: child.ar });
-  }
-}
-
-export function getSeedCategoryName(key: string, language: AppLanguage): string {
-  return seedNames.get(key)?.[language] ?? key;
-}
-
 /** Insert the default category tree if the table is still empty. */
 export async function seedDefaultCategories(
   db: SQLiteDatabase,

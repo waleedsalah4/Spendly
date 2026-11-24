@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { getCategoryKind } from '@/db/repositories/categories';
 import {
   countTransactions,
-  deleteAllTransactions,
   deleteTransaction as deleteTransactionRow,
   getCategoryBreakdown,
   getDayTransactions,
@@ -66,11 +65,6 @@ export async function readCategoryBreakdown(
 
 export async function countAllTransactions(db: SQLiteDatabase): Promise<number> {
   return countTransactions(db);
-}
-
-/** Developer tool: wipe every transaction while keeping the categories. */
-export async function clearAllTransactions(db: SQLiteDatabase): Promise<void> {
-  await deleteAllTransactions(db);
 }
 
 /**

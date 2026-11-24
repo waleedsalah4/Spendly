@@ -200,11 +200,6 @@ export async function countTransactions(db: SQLiteDatabase): Promise<number> {
   return row?.count ?? 0;
 }
 
-/** Used by the developer tools until real add/edit screens exist. */
-export async function deleteAllTransactions(db: SQLiteDatabase): Promise<void> {
-  await db.runAsync('DELETE FROM transactions');
-}
-
 /** Insert one transaction and return its generated id. */
 export async function insertTransaction(
   db: SQLiteDatabase,
