@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import { filterCategoryGroups, type CategoryGroup, type CategoryKind } from '@/domain/categories';
 import { Spacing } from '@/lib/theme/tokens';
@@ -21,6 +22,9 @@ interface CategoryPickerProps {
   allowCreate?: boolean;
   /** True while the category query is still loading. */
   isPending?: boolean;
+  /** True when the category read failed; shows a retry block instead of an empty list. */
+  isError?: boolean;
+  onRetry?: () => void;
   /** Field label; defaults to the picker title. */
   title?: string;
   className?: string;
@@ -38,6 +42,8 @@ export function CategoryPicker({
   kind,
   allowCreate = false,
   isPending = false,
+  isError = false,
+  onRetry,
   title,
   className = '',
 }: CategoryPickerProps) {
@@ -66,6 +72,10 @@ export function CategoryPicker({
           }}
           onCancel={() => setCreating(false)}
         />
+      ) : isError ? (
+        <View className="rounded-2xl border border-border bg-surface px-4">
+          <ErrorState onRetry={onRetry} />
+        </View>
       ) : (
         <>
           <View className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface px-3">

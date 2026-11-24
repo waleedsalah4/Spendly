@@ -18,12 +18,17 @@ export function EntryRow({ entry, onPress }: EntryRowProps) {
   const colors = useThemeColors();
 
   const isExpense = entry.kind === 'expense';
-  const title = entry.description || entry.categoryName || t('common.uncategorized');
+  const description = entry.description || entry.categoryName || t('common.uncategorized');
+  const category = entry.categoryName ?? t('common.uncategorized');
+  const amount = f.signedMoney(isExpense ? -entry.amountMinor : entry.amountMinor);
+  const label = entry.description
+    ? t('entry.rowLabel', { description: entry.description, category, amount })
+    : t('entry.rowLabelNoDescription', { category, amount });
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label}
       onPress={onPress}
       className="flex-row items-center gap-3 py-2"
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
@@ -34,12 +39,12 @@ export function EntryRow({ entry, onPress }: EntryRowProps) {
       />
       <View className="flex-1">
         <Text className="text-sm font-medium text-text" numberOfLines={1}>
-          {title}
+          {description}
         </Text>
         <View className="flex-row items-center gap-1">
           <Icon name="tag-outline" size={11} color={colors.textMuted} />
           <Text className="text-xs text-text-muted" numberOfLines={1}>
-            {entry.categoryName ?? t('common.uncategorized')}
+            {category}
           </Text>
         </View>
       </View>
@@ -47,7 +52,7 @@ export function EntryRow({ entry, onPress }: EntryRowProps) {
         className={`text-sm font-semibold ${isExpense ? 'text-text' : 'text-success'}`}
         numberOfLines={1}
       >
-        {f.signedMoney(isExpense ? -entry.amountMinor : entry.amountMinor)}
+        {amount}
       </Text>
     </Pressable>
   );

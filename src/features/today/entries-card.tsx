@@ -3,6 +3,7 @@ import { I18nManager, Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import type { TransactionListItem } from '@/features/transactions/hooks';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
@@ -12,6 +13,8 @@ import { EntryRow } from './entry-row';
 interface EntriesCardProps {
   entries: TransactionListItem[];
   isPending: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   onSelectEntry: (id: number) => void;
   /** Defaults to Today's copy; the day view passes its own heading and empty state. */
   title?: string;
@@ -26,6 +29,8 @@ interface EntriesCardProps {
 export function EntriesCard({
   entries,
   isPending,
+  isError = false,
+  onRetry,
   onSelectEntry,
   title,
   emptyTitle,
@@ -48,6 +53,8 @@ export function EntriesCard({
 
       {isPending ? (
         <Text className="py-4 text-center text-sm text-text-muted">{t('common.loading')}</Text>
+      ) : isError ? (
+        <ErrorState onRetry={onRetry} />
       ) : entries.length === 0 ? (
         <EmptyState
           icon="receipt-text-outline"

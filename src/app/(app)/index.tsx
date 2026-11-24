@@ -35,11 +35,15 @@ export default function TodayScreen() {
         expenseMinor={expenseMinor}
         incomeMinor={incomeMinor}
         isPending={totals.isPending}
+        isError={totals.isError}
+        onRetry={() => void totals.refetch()}
       />
 
       <EntriesCard
         entries={entries}
         isPending={dayEntries.isPending}
+        isError={dayEntries.isError}
+        onRetry={() => void dayEntries.refetch()}
         onSelectEntry={(id) => router.push({ pathname: '/entry', params: { id: String(id) } })}
         actionLabel={t('home.viewDay')}
         onPressAction={() => router.push({ pathname: '/day/[date]', params: { date: today } })}

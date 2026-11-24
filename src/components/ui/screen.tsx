@@ -42,6 +42,8 @@ export function Screen({ title, subtitle, children, scroll = true }: ScreenProps
         <ScrollView
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
         >
           {content}

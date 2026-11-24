@@ -74,11 +74,15 @@ function DayContent({ date }: { date: string }) {
           expenseMinor={totals.data?.expenseMinor ?? 0}
           incomeMinor={totals.data?.incomeMinor ?? 0}
           isPending={totals.isPending}
+          isError={totals.isError}
+          onRetry={() => void totals.refetch()}
         />
 
         <EntriesCard
           entries={entries.data ?? []}
           isPending={entries.isPending}
+          isError={entries.isError}
+          onRetry={() => void entries.refetch()}
           onSelectEntry={(id) => router.push({ pathname: '/entry', params: { id: String(id) } })}
           title={t('day.entries')}
           emptyTitle={t('day.emptyTitle')}

@@ -141,6 +141,7 @@ export function CategoryCreateForm({
               onChangeText={field.onChange}
               placeholder={t('categories.namePlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              accessibilityLabel={t('categories.name')}
               autoFocus
               maxLength={60}
               returnKeyType="done"
@@ -192,13 +193,13 @@ export function CategoryCreateForm({
           name="color"
           render={({ field }) => (
             <View className="flex-row flex-wrap gap-2">
-              {CATEGORY_COLORS.map((color) => {
+              {CATEGORY_COLORS.map((color, index) => {
                 const selected = field.value === color;
                 return (
                   <Pressable
                     key={color}
                     accessibilityRole="button"
-                    accessibilityLabel={`${t('categories.color')} ${color}`}
+                    accessibilityLabel={t('categories.colorOption', { number: index + 1 })}
                     accessibilityState={{ selected }}
                     onPress={() => {
                       field.onChange(color);

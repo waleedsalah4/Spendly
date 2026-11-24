@@ -3,13 +3,14 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/controls';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
@@ -224,9 +225,8 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
   if (isEditing && detail.isError) {
     return (
       <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
-        <View className="flex-1 items-center justify-center gap-4 px-6">
-          <Text className="text-center text-base text-text">{t('common.error')}</Text>
-          <Button label={t('common.retry')} onPress={() => void detail.refetch()} />
+        <View className="flex-1 justify-center px-6">
+          <ErrorState onRetry={() => void detail.refetch()} />
         </View>
       </SafeAreaView>
     );
@@ -280,7 +280,8 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
           gap: Spacing.four,
         }}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        automaticallyAdjustKeyboardInsets
       >
         <View className="gap-1">
           <Text className="text-sm font-medium text-text-muted">{t('entry.kind')}</Text>
@@ -313,7 +314,7 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
               onChange={(value) => field.onChange(value ?? 0)}
               label={t('entry.amount')}
               error={amountError}
-              autoFocus
+              autoFocus={!isEditing}
             />
           )}
         />
@@ -329,6 +330,7 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
                 onChangeText={field.onChange}
                 placeholder={t('entry.descriptionPlaceholder')}
                 placeholderTextColor={colors.textSubtle}
+                accessibilityLabel={t('entry.description')}
                 returnKeyType="done"
                 className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"
               />
@@ -351,6 +353,8 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
                 kind={kind}
                 allowCreate
                 isPending={categoryGroups.isPending}
+                isError={categoryGroups.isError}
+                onRetry={() => void categoryGroups.refetch()}
               />
             )}
           />

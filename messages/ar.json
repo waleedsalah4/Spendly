@@ -21,6 +21,7 @@
     "loading": "جارِ التحميل…",
     "noData": "لا توجد بيانات",
     "error": "حدث خطأ ما",
+    "errorBody": "تعذّر تحميل بياناتك. حاول مرة أخرى.",
     "retry": "إعادة المحاولة",
     "viewAll": "عرض الكل",
     "signOut": "تسجيل الخروج",
@@ -61,6 +62,7 @@
     "noParent": "فئة رئيسية",
     "kind": "النوع",
     "color": "اللون",
+    "colorOption": "اللون {{number}}",
     "create": "إنشاء الفئة",
     "errors": {
       "invalid": "تحقق من الحقل المحدد.",
@@ -91,7 +93,9 @@
     "delete": "حذف القيد",
     "deleteTitle": "حذف هذا القيد؟",
     "deleteBody": "سيتم حذف هذا القيد نهائيًا. لا يمكن التراجع.",
-    "notFoundBody": "ربما تم حذفه."
+    "notFoundBody": "ربما تم حذفه.",
+    "rowLabel": "{{description}}، {{category}}، {{amount}}",
+    "rowLabelNoDescription": "{{category}}، {{amount}}"
   },
   "transactions": {
     "errors": {
@@ -115,9 +119,9 @@
     "net": "الصافي",
     "today": "اليوم",
     "todayTotal": "مصروف اليوم",
-    "emptyTitle": "لا توجد مصروفات اليوم",
-    "emptyBody": "أضف أول مصروف لليوم وسيظهر هنا.",
-    "addEntry": "إضافة مصروف",
+    "emptyTitle": "لا توجد قيود اليوم",
+    "emptyBody": "أضف أول قيد لليوم وسيظهر هنا.",
+    "addEntry": "إضافة قيد",
     "recent": "قيود اليوم",
     "viewDay": "عرض اليوم",
     "viewReports": "عرض التقارير"

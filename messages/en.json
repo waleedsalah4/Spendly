@@ -21,6 +21,7 @@
     "loading": "Loading…",
     "noData": "No data found",
     "error": "Something went wrong",
+    "errorBody": "Your data could not be loaded. Please try again.",
     "retry": "Retry",
     "viewAll": "View all",
     "signOut": "Sign out",
@@ -55,6 +56,7 @@
     "noParent": "Top level",
     "kind": "Type",
     "color": "Colour",
+    "colorOption": "Colour {{number}}",
     "create": "Create category",
     "errors": {
       "invalid": "Check the highlighted field.",
@@ -85,7 +87,9 @@
     "delete": "Delete entry",
     "deleteTitle": "Delete this entry?",
     "deleteBody": "This entry will be removed permanently. This cannot be undone.",
-    "notFoundBody": "It may have been deleted."
+    "notFoundBody": "It may have been deleted.",
+    "rowLabel": "{{description}}, {{category}}, {{amount}}",
+    "rowLabelNoDescription": "{{category}}, {{amount}}"
   },
   "transactions": {
     "errors": {
@@ -109,9 +113,9 @@
     "net": "Net",
     "today": "Today",
     "todayTotal": "Today's spending",
-    "emptyTitle": "No expenses today",
-    "emptyBody": "Add your first expense for today — it will show up here.",
-    "addEntry": "Add expense",
+    "emptyTitle": "No entries today",
+    "emptyBody": "Add your first entry for today — it will show up here.",
+    "addEntry": "Add entry",
     "recent": "Today's entries",
     "viewDay": "View day",
     "viewReports": "View reports"

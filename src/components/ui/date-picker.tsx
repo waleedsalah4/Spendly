@@ -51,7 +51,12 @@ export function DatePickerSheet({ value, heading, onConfirm, onClose }: DatePick
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end" style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.close')}
+          onPress={onClose}
+        />
 
         <View
           className="gap-3 rounded-t-3xl bg-surface px-4 pt-4"
