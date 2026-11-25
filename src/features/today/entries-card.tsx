@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import type { TransactionListItem } from '@/features/transactions/hooks';
+import { useDirection } from '@/hooks/use-direction';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 import { EntryRow } from './entry-row';
@@ -39,6 +40,7 @@ export function EntriesCard({
   onPressAction,
 }: EntriesCardProps) {
   const { t } = useTranslation();
+  const direction = useDirection();
   const colors = useThemeColors();
   const hasAction = Boolean(actionLabel && onPressAction);
 
@@ -77,7 +79,7 @@ export function EntriesCard({
         >
           <Text className="text-sm font-medium text-primary">{actionLabel}</Text>
           <Icon
-            name={I18nManager.isRTL ? 'chevron-left' : 'chevron-right'}
+            name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
             size={16}
             color={colors.primary}
           />

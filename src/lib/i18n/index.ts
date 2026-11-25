@@ -1,7 +1,7 @@
 import * as Localization from 'expo-localization';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { I18nManager } from 'react-native';
+import { I18nManager, Platform } from 'react-native';
 
 import ar from '@/messages/ar.json';
 import en from '@/messages/en.json';
@@ -10,6 +10,8 @@ export const SUPPORTED_LOCALES = ['en', 'ar'] as const;
 export type AppLocale = (typeof SUPPORTED_LOCALES)[number];
 
 export const RTL_LOCALES: readonly AppLocale[] = ['ar'];
+
+export type Direction = 'ltr' | 'rtl';
 
 const resources = {
   en: { translation: en },
@@ -29,24 +31,37 @@ export function isRTL(locale: AppLocale): boolean {
   return RTL_LOCALES.includes(locale);
 }
 
+/** Layout direction for a locale — the single value every direction decision uses. */
+export function directionFor(locale: AppLocale): Direction {
+  return isRTL(locale) ? 'rtl' : 'ltr';
+}
+
 /**
- * Align the native layout direction with a locale. RTL flips only apply fully
- * after an app reload, so callers switching language at runtime must reload
- * (see setLocale's return value).
+ * Align the native layout direction with a locale. Both flags are always
+ * written, so switching back to the direction the current session already uses
+ * also clears a previously forced flag. RTL flips only apply fully after an app
+ * reload, so callers switching language at runtime must reload (see setLocale's
+ * return value).
  */
-function applyDirection(locale: AppLocale) {
+function applyDirection(locale: AppLocale): boolean {
   const rtl = isRTL(locale);
   I18nManager.allowRTL(rtl);
-  if (I18nManager.isRTL !== rtl) {
-    I18nManager.forceRTL(rtl);
-    return true; // direction changed — a reload is required to take effect
-  }
-  return false;
+  I18nManager.forceRTL(rtl);
+
+  // react-native-web has no native direction switch; the root `dir` prop is the
+  // web equivalent. There is nothing to reload for here.
+  if (Platform.OS === 'web') return false;
+
+  return I18nManager.isRTL !== rtl; // direction changed — a reload is required
 }
 
 let initialized = false;
 
-/** Initialize i18next once, using the device locale, and align RTL at startup. */
+/**
+ * Initialize i18next once, using the device/default locale. The layout direction
+ * is applied later, after the stored language preference is known, so startup
+ * never flips the native direction for a language the user is about to override.
+ */
 export function initI18n(): typeof i18n {
   if (initialized) return i18n;
   const locale = getDeviceLocale();
@@ -65,7 +80,6 @@ export function initI18n(): typeof i18n {
     initAsync: false,
   });
 
-  applyDirection(locale);
   initialized = true;
   return i18n;
 }
@@ -82,8 +96,9 @@ export function resolveLocale(locale: AppLocale | null): AppLocale {
 
 /**
  * Switch the active locale at runtime. Returns `true` when the layout direction
- * changed and the app must be reloaded for RTL/LTR to apply — the caller decides
- * how to reload (expo-updates reloadAsync in a build, or a manual reload in Expo Go).
+ * changed and the app must be reloaded for RTL/LTR to apply. The caller decides
+ * how to reload (`reloadAppAsync` in a dev/release build); Expo Go resets RTL
+ * preferences, so it cannot apply a dynamic direction change.
  */
 export async function setLocale(locale: AppLocale): Promise<boolean> {
   // eslint-disable-next-line import/no-named-as-default-member -- i18next instance API

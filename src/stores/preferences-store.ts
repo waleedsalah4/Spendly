@@ -1,8 +1,16 @@
+import { isRunningInExpoGo, reloadAppAsync } from 'expo';
 import * as SecureStore from 'expo-secure-store';
 import { colorScheme } from 'nativewind';
+import { Platform } from 'react-native';
 import { create } from 'zustand';
 
-import { setLocale as applyLocale, resolveLocale, type AppLocale } from '@/lib/i18n';
+import {
+  directionFor,
+  resolveLocale,
+  setLocale as applyLocale,
+  type AppLocale,
+  type Direction,
+} from '@/lib/i18n';
 
 /**
  * Local UI preferences: theme and language. Persisted so both survive a restart.
@@ -15,6 +23,8 @@ import { setLocale as applyLocale, resolveLocale, type AppLocale } from '@/lib/i
 
 const THEME_KEY = 'spendly.theme';
 const LOCALE_KEY = 'spendly.locale';
+/** Last direction we asked the platform to apply via a reload. */
+const DIRECTION_RELOAD_KEY = 'spendly.directionReload';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -43,32 +53,66 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
     if (hydration) return hydration;
 
     hydration = (async () => {
+      let theme: ThemePreference = 'system';
+      let locale: AppLocale | null = null;
+      let needsReload = false;
+      let direction: Direction = 'ltr';
+
       try {
         const [storedTheme, storedLocale] = await Promise.all([
           SecureStore.getItemAsync(THEME_KEY),
           SecureStore.getItemAsync(LOCALE_KEY),
         ]);
 
-        const theme = THEME_VALUES.includes(storedTheme as ThemePreference)
+        theme = THEME_VALUES.includes(storedTheme as ThemePreference)
           ? (storedTheme as ThemePreference)
           : 'system';
         colorScheme.set(theme);
 
-        const locale =
+        locale =
           storedLocale === 'en' || storedLocale === 'ar' ? (storedLocale as AppLocale) : null;
 
-        // Always align the native direction, including for "system": a previously
-        // forced RTL/LTR must be undone when the user goes back to the device
-        // language. A reload may be required; we are at startup, so it applies on
-        // the next launch rather than prompting here.
-        await applyLocale(resolveLocale(locale));
-
-        set({ theme, locale, hydrated: true });
+        // Apply the direction from the *saved* language, once, before the first
+        // screen. Applying it from the device locale earlier would fight the
+        // user's choice (e.g. English chosen on an Arabic phone).
+        const resolved = resolveLocale(locale);
+        direction = directionFor(resolved);
+        needsReload = await applyLocale(resolved);
       } catch {
         // Never trap the app on the splash screen because storage failed.
         colorScheme.set('system');
-        set({ theme: 'system', locale: null, hydrated: true });
+        theme = 'system';
+        locale = null;
       }
+
+      // Expo Go resets RTL preferences, and the web has no native direction
+      // switch, so neither can apply a dynamic flip.
+      const canReload = Platform.OS !== 'web' && !isRunningInExpoGo();
+
+      if (needsReload && canReload) {
+        // The native direction only changes on the next launch. Reload before
+        // the first paint, and remember the attempt so a platform that refuses
+        // the change cannot loop forever.
+        const attempted = await SecureStore.getItemAsync(DIRECTION_RELOAD_KEY).catch(() => null);
+        if (attempted !== direction) {
+          await SecureStore.setItemAsync(DIRECTION_RELOAD_KEY, direction).catch(() => undefined);
+          await reloadAppAsync('Applying the saved language direction').catch(() => undefined);
+        } else if (__DEV__) {
+          console.warn(
+            '[i18n] Layout direction still differs after a reload. Close and reopen the app.',
+          );
+        }
+      } else {
+        await SecureStore.deleteItemAsync(DIRECTION_RELOAD_KEY).catch(() => undefined);
+
+        if (__DEV__ && needsReload && isRunningInExpoGo()) {
+          console.warn(
+            '[i18n] Expo Go cannot change the native layout direction. Use a development build.',
+          );
+        }
+      }
+
+      set({ theme, locale, hydrated: true });
     })();
 
     return hydration;
@@ -81,10 +125,22 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
   },
 
   setLocale: async (locale) => {
-    const needsReload = await applyLocale(resolveLocale(locale));
+    const resolved = resolveLocale(locale);
+    const needsReload = await applyLocale(resolved);
 
     if (locale) await SecureStore.setItemAsync(LOCALE_KEY, locale);
     else await SecureStore.deleteItemAsync(LOCALE_KEY);
+
+    // Keep the guard in sync with the latest choice, so a reload that could not
+    // change the direction is not retried on every launch.
+    const canReload = Platform.OS !== 'web' && !isRunningInExpoGo();
+    if (needsReload && canReload) {
+      await SecureStore.setItemAsync(DIRECTION_RELOAD_KEY, directionFor(resolved)).catch(
+        () => undefined,
+      );
+    } else {
+      await SecureStore.deleteItemAsync(DIRECTION_RELOAD_KEY).catch(() => undefined);
+    }
 
     set({ locale });
     return needsReload;

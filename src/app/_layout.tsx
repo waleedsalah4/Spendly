@@ -1,18 +1,20 @@
 import '@/global.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { LocaleProvider, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, type PropsWithChildren } from 'react';
 import { I18nextProvider } from 'react-i18next';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DATABASE_NAME, initializeDatabase } from '@/db';
-import i18n, { initI18n } from '@/lib/i18n';
+import { useDirection } from '@/hooks/use-direction';
+import i18n, { initI18n, type Direction } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 import { usePreferencesStore } from '@/stores/preferences-store';
@@ -59,6 +61,7 @@ function AppShell() {
   const db = useSQLiteContext();
   const hydrateSettings = useSettingsStore((state) => state.hydrate);
   const settingsReady = useSettingsStore((state) => state.hydrated);
+  const direction = useDirection();
   const colors = useThemeColors();
   const { colorScheme } = useColorScheme();
 
@@ -73,30 +76,50 @@ function AppShell() {
   if (!settingsReady) return null;
 
   return (
-    <>
+    <DirectionRoot direction={direction}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
       {/* The navigator paints its own scene background; without it the app
           flashes white between screens in dark mode. */}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(app)" />
-        <Stack.Screen
-          name="entry"
-          options={{
-            presentation: 'modal',
-            headerShown: true,
-            headerStyle: { backgroundColor: colors.surface },
-            headerTintColor: colors.text,
-          }}
-        />
-        <Stack.Screen
-          name="day/[date]"
-          options={{
-            headerShown: true,
-            headerStyle: { backgroundColor: colors.surface },
-            headerTintColor: colors.text,
-          }}
-        />
-      </Stack>
-    </>
+      {/* Navigation direction follows the selected locale immediately, even
+          before the native content direction is applied by a reload. */}
+      <LocaleProvider direction={direction}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="(app)" />
+          <Stack.Screen
+            name="entry"
+            options={{
+              presentation: 'modal',
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.text,
+            }}
+          />
+          <Stack.Screen
+            name="day/[date]"
+            options={{
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.text,
+            }}
+          />
+        </Stack>
+      </LocaleProvider>
+    </DirectionRoot>
+  );
+}
+
+/**
+ * On the web the native `I18nManager` does not exist: react-native-web mirrors
+ * the DOM from a `dir` attribute on the root view. React Native's types only
+ * describe native props, so the web-only attribute is passed through a spread.
+ * Native platforms already mirror themselves through `I18nManager`.
+ */
+function DirectionRoot({ direction, children }: PropsWithChildren<{ direction: Direction }>) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+
+  return (
+    <View style={{ flex: 1 }} {...({ dir: direction } as { dir: Direction })}>
+      {children}
+    </View>
   );
 }

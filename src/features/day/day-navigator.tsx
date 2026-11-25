@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Platform, Pressable, Text } from 'react-native';
+import { Platform, Pressable, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { DatePickerSheet, openAndroidDatePicker } from '@/components/ui/date-picker';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { addDaysIso, todayIso } from '@/domain/dates';
+import { useDirection } from '@/hooks/use-direction';
 import { useFormatters } from '@/hooks/use-formatters';
 
 interface DayNavigatorProps {
@@ -22,10 +23,11 @@ interface DayNavigatorProps {
 export function DayNavigator({ date, onChangeDate }: DayNavigatorProps) {
   const { t } = useTranslation();
   const f = useFormatters();
+  const direction = useDirection();
   const [open, setOpen] = useState(false);
 
   const isToday = date === todayIso();
-  const rtl = I18nManager.isRTL;
+  const rtl = direction === 'rtl';
 
   const openPicker = () => {
     if (Platform.OS === 'android') {

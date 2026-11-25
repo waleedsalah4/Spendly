@@ -31,6 +31,8 @@
     "restartRequiredBody": "Restart the app to apply the new layout direction.",
     "restartNow": "Restart now",
     "later": "Later",
+    "directionExpoGoTitle": "Use a development build",
+    "directionExpoGoBody": "Expo Go always follows the device language for layout direction, so it cannot switch between Arabic and English layouts. Open the app in a development build to apply the change.",
     "uncategorized": "Uncategorized",
     "total": "Total",
     "entries_zero": "No entries",
