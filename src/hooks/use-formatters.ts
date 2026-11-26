@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import {
+  formatAmountMinor,
   formatInteger,
   formatMoneyMinor,
   formatSignedMoneyMinor,
@@ -25,6 +26,8 @@ export function useFormatters() {
       language,
       digitStyle,
       money: (amountMinor: number) => formatMoneyMinor(amountMinor, language, digitStyle),
+      /** Amount without the currency label, for compact cells such as the calendar. */
+      amount: (amountMinor: number) => formatAmountMinor(amountMinor, language, digitStyle),
       signedMoney: (amountMinor: number) =>
         formatSignedMoneyMinor(amountMinor, language, digitStyle),
       integer: (value: number) => formatInteger(value, language, digitStyle),

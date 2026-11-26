@@ -5,6 +5,7 @@
   },
   "nav": {
     "home": "Today",
+    "calendar": "Calendar",
     "budget": "Budget",
     "reports": "Reports",
     "settings": "Settings"
@@ -136,6 +137,13 @@
     "invalidTitle": "Invalid date",
     "invalidBody": "This day link is not valid. Pick a real calendar day.",
     "goToday": "Go to today"
+  },
+  "calendar": {
+    "title": "Calendar",
+    "previous": "Previous month",
+    "next": "Next month",
+    "dayLabel": "Day {{day}}, spent {{amount}}",
+    "dayLabelEmpty": "Day {{day}}, no entries"
   },
   "budget": {
     "title": "Budget",

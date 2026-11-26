@@ -27,6 +27,13 @@ export default function AppTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="calendar"
+        options={{
+          title: t('nav.calendar'),
+          tabBarIcon: ({ color, size }) => <Icon name="calendar-month" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
         name="budget"
         options={{
           title: t('nav.budget'),
