@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text } from 'react-native';
@@ -36,6 +37,10 @@ export default function CalendarScreen() {
     [daily.data],
   );
 
+  const openDay = (date: string) => {
+    router.push({ pathname: '/day/[date]', params: { date } });
+  };
+
   return (
     <Screen title={t('calendar.title')}>
       <Card className="gap-3">
@@ -50,7 +55,13 @@ export default function CalendarScreen() {
         ) : daily.isError ? (
           <ErrorState onRetry={() => void daily.refetch()} />
         ) : (
-          <MonthGrid month={month} weekStartDay={weekStartDay} today={todayIso()} totals={totals} />
+          <MonthGrid
+            month={month}
+            weekStartDay={weekStartDay}
+            today={todayIso()}
+            totals={totals}
+            onSelectDay={openDay}
+          />
         )}
       </Card>
     </Screen>

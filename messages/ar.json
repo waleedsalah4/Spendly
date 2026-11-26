@@ -149,7 +149,8 @@
     "previous": "الشهر السابق",
     "next": "الشهر التالي",
     "dayLabel": "اليوم {{day}}، المصروف {{amount}}",
-    "dayLabelEmpty": "اليوم {{day}}، لا توجد قيود"
+    "dayLabelEmpty": "اليوم {{day}}، لا توجد قيود",
+    "openDayHint": "يفتح عرض اليوم لمراجعة القيود أو إضافتها."
   },
   "budget": {
     "title": "الميزانية",

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View, type DimensionValue } from 'react-native';
+import { Pressable, Text, View, type DimensionValue } from 'react-native';
 
+import { Icon } from '@/components/ui/icon';
 import { buildMonthGrid, orderWeekdayLabels, type CalendarMonth } from '@/domain/calendar';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
@@ -19,16 +20,19 @@ interface MonthGridProps {
   /** Local `YYYY-MM-DD`; that cell gets the primary outline. */
   today: string;
   totals: ReadonlyMap<string, CalendarDaySummary>;
+  /** Opens the day view for the pressed cell's local `YYYY-MM-DD`. */
+  onSelectDay: (date: string) => void;
 }
 
 const COLUMN_WIDTH: DimensionValue = '14.28%';
 
 /**
  * Presentational month grid (plan §5.5). It receives the month, week start,
- * today, and per-day totals; it does no fetching. Cells are not tappable yet —
- * navigation to the day view is phase 3.2.
+ * today, per-day totals, and the day-open callback; it does no fetching. Every
+ * real day is pressable, and empty days carry a plus so backfilling a forgotten
+ * day is discoverable.
  */
-export function MonthGrid({ month, weekStartDay, today, totals }: MonthGridProps) {
+export function MonthGrid({ month, weekStartDay, today, totals, onSelectDay }: MonthGridProps) {
   const f = useFormatters();
   const labels = useMemo(
     () => orderWeekdayLabels(f.weekdayLabels, weekStartDay),
@@ -49,19 +53,23 @@ export function MonthGrid({ month, weekStartDay, today, totals }: MonthGridProps
       </View>
 
       <View className="flex-row flex-wrap">
-        {cells.map((cell, index) =>
-          cell.date ? (
-            <View key={cell.date} style={{ width: COLUMN_WIDTH }}>
+        {cells.map((cell, index) => {
+          if (cell.date === null) {
+            return <View key={`blank-${index}`} className="h-16" style={{ width: COLUMN_WIDTH }} />;
+          }
+
+          const date = cell.date;
+          return (
+            <View key={date} style={{ width: COLUMN_WIDTH }}>
               <DayCell
                 day={cell.day ?? 0}
-                summary={totals.get(cell.date)}
-                isToday={cell.date === today}
+                summary={totals.get(date)}
+                isToday={date === today}
+                onPress={() => onSelectDay(date)}
               />
             </View>
-          ) : (
-            <View key={`blank-${index}`} className="h-16" style={{ width: COLUMN_WIDTH }} />
-          ),
-        )}
+          );
+        })}
       </View>
     </View>
   );
@@ -71,9 +79,10 @@ interface DayCellProps {
   day: number;
   summary: CalendarDaySummary | undefined;
   isToday: boolean;
+  onPress: () => void;
 }
 
-function DayCell({ day, summary, isToday }: DayCellProps) {
+function DayCell({ day, summary, isToday, onPress }: DayCellProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const colors = useThemeColors();
@@ -87,12 +96,15 @@ function DayCell({ day, summary, isToday }: DayCellProps) {
     : t('calendar.dayLabelEmpty', { day: f.integer(day) });
 
   return (
-    <View
-      accessible
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={t('calendar.openDayHint')}
+      onPress={onPress}
       className={`h-16 items-center justify-center gap-0.5 rounded-lg ${
         isToday ? 'border border-primary' : ''
       }`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1 })}
     >
       <Text
         className={`text-xs font-semibold ${
@@ -113,12 +125,14 @@ function DayCell({ day, summary, isToday }: DayCellProps) {
         >
           {f.amount(expenseMinor)}
         </Text>
-      ) : null}
+      ) : (
+        <Icon name="plus" size={10} color={colors.textSubtle} />
+      )}
 
       <View
         className="h-1 w-1 rounded-full"
         style={{ backgroundColor: hasEntries ? colors.primary : 'transparent' }}
       />
-    </View>
+    </Pressable>
   );
 }
