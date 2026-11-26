@@ -10,6 +10,15 @@ export interface PeriodTotals {
   count: number;
 }
 
+/** One calendar day's aggregates, used by the calendar grid (plan §5.5). */
+export interface DailyTotals {
+  /** Local `YYYY-MM-DD`, the same value stored in `transactions.date`. */
+  date: string;
+  expenseMinor: number;
+  incomeMinor: number;
+  count: number;
+}
+
 export interface TransactionListItem {
   id: number;
   kind: TransactionKind;
@@ -52,6 +61,13 @@ export interface TransactionWriteInput {
 }
 
 interface TotalsRow {
+  expense_minor: number | null;
+  income_minor: number | null;
+  count: number;
+}
+
+interface DailyTotalsRow {
+  date: string;
   expense_minor: number | null;
   income_minor: number | null;
   count: number;
@@ -104,6 +120,37 @@ export async function getPeriodTotals(
     incomeMinor: row?.income_minor ?? 0,
     count: row?.count ?? 0,
   };
+}
+
+/**
+ * Expense, income, and entry count per calendar day in one grouped query.
+ * Only days with entries are returned; the caller fills gaps. Aggregating in
+ * SQL keeps the calendar fast over a large history (plan §9).
+ */
+export async function getDailyTotals(
+  db: SQLiteDatabase,
+  period: DatePeriod,
+): Promise<DailyTotals[]> {
+  const rows = await db.getAllAsync<DailyTotalsRow>(
+    `SELECT
+       date,
+       COALESCE(SUM(CASE WHEN kind = 'expense' THEN amount_minor END), 0) AS expense_minor,
+       COALESCE(SUM(CASE WHEN kind = 'income' THEN amount_minor END), 0) AS income_minor,
+       COUNT(*) AS count
+     FROM transactions
+     WHERE date BETWEEN ? AND ?
+     GROUP BY date
+     ORDER BY date`,
+    period.start,
+    period.end,
+  );
+
+  return rows.map((row) => ({
+    date: row.date,
+    expenseMinor: row.expense_minor ?? 0,
+    incomeMinor: row.income_minor ?? 0,
+    count: row.count,
+  }));
 }
 
 export async function getDayTransactions(

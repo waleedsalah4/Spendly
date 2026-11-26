@@ -5,6 +5,7 @@ import { countActiveCategories } from '@/services/categories';
 import {
   countAllTransactions,
   readCategoryBreakdown,
+  readDailyTotals,
   readDayEntries,
   readPeriodTotals,
   readTransaction,
@@ -74,6 +75,29 @@ describe('readPeriodTotals', () => {
       incomeMinor: 0,
       count: 0,
     });
+  });
+});
+
+describe('readDailyTotals', () => {
+  it('maps grouped rows, defaults empty sums to zero, and queries the range once', async () => {
+    const { fake, db } = setup(null, [
+      { date: '2026-11-03', expense_minor: 45000, income_minor: 0, count: 2 },
+      { date: '2026-11-04', expense_minor: null, income_minor: 500000, count: 1 },
+    ]);
+
+    await expect(readDailyTotals(db, NOVEMBER)).resolves.toEqual([
+      { date: '2026-11-03', expenseMinor: 45000, incomeMinor: 0, count: 2 },
+      { date: '2026-11-04', expenseMinor: 0, incomeMinor: 500000, count: 1 },
+    ]);
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.sql).toContain('GROUP BY date');
+    expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('returns an empty list when the month has no entries', async () => {
+    const { db } = setup(null, []);
+    await expect(readDailyTotals(db, NOVEMBER)).resolves.toEqual([]);
   });
 });
 

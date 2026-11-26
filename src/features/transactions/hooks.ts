@@ -8,6 +8,7 @@ import {
   createTransaction,
   deleteTransaction,
   readCategoryBreakdown,
+  readDailyTotals,
   readDayEntries,
   readPeriodTotals,
   readTransaction,
@@ -18,6 +19,7 @@ import {
 
 export type {
   CategoryBreakdownItem,
+  DailyTotals,
   PeriodTotals,
   TransactionDetail,
   TransactionInput,
@@ -62,6 +64,15 @@ export function useDayTotals(isoDate: string) {
   return useQuery({
     queryKey: queryKeys.transactions.totals(period),
     queryFn: () => readPeriodTotals(db, period),
+  });
+}
+
+/** Per-day expense/income/count for the calendar grid (plan §5.5). */
+export function useDailyTotals(period: DatePeriod) {
+  const db = useSQLiteContext();
+  return useQuery({
+    queryKey: queryKeys.transactions.dailyTotals(period),
+    queryFn: () => readDailyTotals(db, period),
   });
 }
 

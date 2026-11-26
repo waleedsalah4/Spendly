@@ -6,12 +6,14 @@ import {
   countTransactions,
   deleteTransaction as deleteTransactionRow,
   getCategoryBreakdown,
+  getDailyTotals,
   getDayTransactions,
   getPeriodTotals,
   getTransactionById,
   insertTransaction as insertTransactionRow,
   updateTransaction as updateTransactionRow,
   type CategoryBreakdownItem,
+  type DailyTotals,
   type PeriodTotals,
   type TransactionDetail,
   type TransactionListItem,
@@ -25,13 +27,27 @@ import type { DatePeriod } from '@/domain/periods';
  * read-side or maintenance rule has one place to live.
  */
 
-export type { CategoryBreakdownItem, PeriodTotals, TransactionDetail, TransactionListItem };
+export type {
+  CategoryBreakdownItem,
+  DailyTotals,
+  PeriodTotals,
+  TransactionDetail,
+  TransactionListItem,
+};
 
 export async function readPeriodTotals(
   db: SQLiteDatabase,
   period: DatePeriod,
 ): Promise<PeriodTotals> {
   return getPeriodTotals(db, period);
+}
+
+/** Per-day aggregates for the visible calendar month (plan §5.5). */
+export async function readDailyTotals(
+  db: SQLiteDatabase,
+  period: DatePeriod,
+): Promise<DailyTotals[]> {
+  return getDailyTotals(db, period);
 }
 
 export async function readDayEntries(

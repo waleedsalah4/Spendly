@@ -9,6 +9,7 @@ describe('queryKeys.transactions', () => {
   it('shares one prefix so a single invalidation clears every transaction read', () => {
     const keys = [
       queryKeys.transactions.totals(NOVEMBER),
+      queryKeys.transactions.dailyTotals(NOVEMBER),
       queryKeys.transactions.breakdown(NOVEMBER),
       queryKeys.transactions.day('2026-11-18'),
       queryKeys.transactions.detail(7),
@@ -23,6 +24,9 @@ describe('queryKeys.transactions', () => {
     expect(queryKeys.transactions.totals(NOVEMBER)).not.toEqual(
       queryKeys.transactions.totals(OCTOBER),
     );
+    expect(queryKeys.transactions.dailyTotals(NOVEMBER)).not.toEqual(
+      queryKeys.transactions.dailyTotals(OCTOBER),
+    );
     expect(queryKeys.transactions.day('2026-11-18')).not.toEqual(
       queryKeys.transactions.day('2026-11-19'),
     );
@@ -32,6 +36,9 @@ describe('queryKeys.transactions', () => {
   it('does not collide across query shapes', () => {
     expect(queryKeys.transactions.totals(NOVEMBER)).not.toEqual(
       queryKeys.transactions.breakdown(NOVEMBER),
+    );
+    expect(queryKeys.transactions.dailyTotals(NOVEMBER)).not.toEqual(
+      queryKeys.transactions.totals(NOVEMBER),
     );
     expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.day('2026-11-18'));
   });
