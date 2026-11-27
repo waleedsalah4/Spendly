@@ -164,6 +164,10 @@
   "reports": {
     "title": "التقارير",
     "thisMonth": "هذا الشهر",
+    "thisWeek": "هذا الأسبوع",
+    "weekTotal": "مصروف هذا الأسبوع",
+    "weekDayLabel": "{{date}}، المصروف {{amount}}",
+    "weekDayLabelEmpty": "{{date}}، لا توجد قيود",
     "byCategory": "حسب الفئة",
     "noData": "لا توجد مصروفات هذا الشهر",
     "noDataBody": "المصروفات التي تسجّلها ستظهر هنا مجمّعة حسب الفئة.",

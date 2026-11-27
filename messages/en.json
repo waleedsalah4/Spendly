@@ -158,6 +158,10 @@
   "reports": {
     "title": "Reports",
     "thisMonth": "This month",
+    "thisWeek": "This week",
+    "weekTotal": "Spent this week",
+    "weekDayLabel": "{{date}}, spent {{amount}}",
+    "weekDayLabelEmpty": "{{date}}, no entries",
     "byCategory": "By category",
     "noData": "No expenses this month yet",
     "noDataBody": "Expenses you record will be grouped by category here.",

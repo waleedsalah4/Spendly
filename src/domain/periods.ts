@@ -71,6 +71,25 @@ export function getWeekPeriod(date: Date, weekStartDay = 0): DatePeriod {
   };
 }
 
+export interface WeekDay {
+  /** Local `YYYY-MM-DD`. */
+  date: string;
+  /** 0 = Sunday … 6 = Saturday, matching `Date.getDay()` and `weekStartDay`. */
+  weekdayIndex: number;
+}
+
+/**
+ * The seven days covered by a week period, in reading order (the period's start
+ * day first). The week view uses this to render a row for every day, including
+ * days with no entries (plan §5.6).
+ */
+export function getWeekDays(period: DatePeriod): WeekDay[] {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDaysIso(period.start, index);
+    return { date, weekdayIndex: parseIsoDate(date).getDay() };
+  });
+}
+
 /** Convenience helper used by screens that work with stored ISO dates. */
 export function getMonthPeriodForIso(isoDate: string, monthStartDay = 1): DatePeriod {
   return getMonthPeriod(parseIsoDate(isoDate), monthStartDay);

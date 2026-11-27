@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { getMonthPeriod, getWeekPeriod, getEffectiveStartDay } from '@/domain/periods';
+import { getMonthPeriod, getWeekPeriod, getEffectiveStartDay, getWeekDays } from '@/domain/periods';
 
 describe('getEffectiveStartDay', () => {
   it('clamps to the length of short months', () => {
@@ -59,5 +59,47 @@ describe('getWeekPeriod', () => {
       start: '2026-11-14',
       end: '2026-11-20',
     });
+  });
+});
+
+describe('getWeekDays', () => {
+  it('returns the seven days of a Saturday-started week in reading order', () => {
+    const days = getWeekDays(getWeekPeriod(new Date(2026, 10, 26), 6));
+
+    expect(days.map((day) => day.date)).toEqual([
+      '2026-11-21',
+      '2026-11-22',
+      '2026-11-23',
+      '2026-11-24',
+      '2026-11-25',
+      '2026-11-26',
+      '2026-11-27',
+    ]);
+    expect(days[0].weekdayIndex).toBe(6); // Saturday
+    expect(days[1].weekdayIndex).toBe(0); // Sunday
+    expect(days[6].weekdayIndex).toBe(5); // Friday
+  });
+
+  it('crosses a month boundary without skipping a day', () => {
+    const days = getWeekDays({ start: '2026-11-28', end: '2026-12-04' });
+
+    expect(days).toHaveLength(7);
+    expect(days[0]).toEqual({ date: '2026-11-28', weekdayIndex: 6 });
+    expect(days[3]).toEqual({ date: '2026-12-01', weekdayIndex: 2 });
+    expect(days[6]).toEqual({ date: '2026-12-04', weekdayIndex: 5 });
+  });
+
+  it('ignores the period end and always returns a full week from its start', () => {
+    const days = getWeekDays({ start: '2026-11-15', end: '2026-11-15' });
+
+    expect(days.map((day) => day.date)).toEqual([
+      '2026-11-15',
+      '2026-11-16',
+      '2026-11-17',
+      '2026-11-18',
+      '2026-11-19',
+      '2026-11-20',
+      '2026-11-21',
+    ]);
   });
 });
