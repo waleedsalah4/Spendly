@@ -46,12 +46,7 @@ export function WeekCard({
 
   return (
     <Card className="gap-3">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="text-base font-semibold text-text">{t('reports.thisWeek')}</Text>
-        <Text className="text-xs text-text-muted">
-          {`${f.shortDate(period.start)} – ${f.shortDate(period.end)}`}
-        </Text>
-      </View>
+      <Text className="text-base font-semibold text-text">{t('reports.thisWeek')}</Text>
 
       {isPending ? (
         <Text className="py-4 text-center text-sm text-text-muted">{t('common.loading')}</Text>

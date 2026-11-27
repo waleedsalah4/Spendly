@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import type { CategoryBreakdownItem } from '@/features/transactions/hooks';
 
 import { BreakdownRow } from './breakdown-row';
@@ -12,10 +13,18 @@ interface BreakdownListProps {
   /** Period total used to compute each row's share. */
   totalMinor: number;
   isPending: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
 /** Expense breakdown by parent category, largest first (ordering comes from SQL). */
-export function BreakdownList({ rows, totalMinor, isPending }: BreakdownListProps) {
+export function BreakdownList({
+  rows,
+  totalMinor,
+  isPending,
+  isError = false,
+  onRetry,
+}: BreakdownListProps) {
   const { t } = useTranslation();
 
   return (
@@ -24,6 +33,8 @@ export function BreakdownList({ rows, totalMinor, isPending }: BreakdownListProp
 
       {isPending ? (
         <Text className="py-4 text-center text-sm text-text-muted">{t('common.loading')}</Text>
+      ) : isError ? (
+        <ErrorState onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <EmptyState icon="chart-donut" title={t('reports.noData')} body={t('reports.noDataBody')} />
       ) : (
