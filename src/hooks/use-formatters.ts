@@ -8,7 +8,13 @@ import {
   toDisplayDigits,
   type AppLanguage,
 } from '@/domain/money';
-import { formatLongDate, formatMonthYear, formatShortDate, getWeekdayLabels } from '@/domain/dates';
+import {
+  formatLongDate,
+  formatMonthName,
+  formatMonthYear,
+  formatShortDate,
+  getWeekdayLabels,
+} from '@/domain/dates';
 import { useSettingsStore } from '@/stores/settings-store';
 import { useTranslation } from 'react-i18next';
 
@@ -36,6 +42,9 @@ export function useFormatters() {
         toDisplayDigits(formatShortDate(isoDate, language), digitStyle),
       monthYear: (isoDate: string) =>
         toDisplayDigits(formatMonthYear(isoDate, language), digitStyle),
+      monthName: (isoDate: string) =>
+        toDisplayDigits(formatMonthName(isoDate, language), digitStyle),
+      year: (value: number) => toDisplayDigits(String(value), digitStyle),
       weekdayLabels: getWeekdayLabels(language),
     }),
     [digitStyle, language],

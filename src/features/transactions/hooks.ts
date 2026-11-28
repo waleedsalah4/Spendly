@@ -67,7 +67,7 @@ export function useDayTotals(isoDate: string) {
   });
 }
 
-/** Per-day expense/income/count for the calendar grid (plan §5.5). */
+/** Per-day expense/income/count for a period (calendar grid, week card, year view). */
 export function useDailyTotals(period: DatePeriod) {
   const db = useSQLiteContext();
   return useQuery({

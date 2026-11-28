@@ -42,7 +42,7 @@ export async function readPeriodTotals(
   return getPeriodTotals(db, period);
 }
 
-/** Per-day aggregates for the visible calendar month (plan §5.5). */
+/** Per-day aggregates for a period (calendar grid, week card, year view). */
 export async function readDailyTotals(
   db: SQLiteDatabase,
   period: DatePeriod,

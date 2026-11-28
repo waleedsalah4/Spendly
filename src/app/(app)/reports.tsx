@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components/ui/screen';
 import { getMonthPeriod, getWeekPeriod, type DatePeriod } from '@/domain/periods';
+import { getYearMonths, getYearPeriod, summarizeYearMonths, sumYearMonths } from '@/domain/year';
 import { BreakdownList } from '@/features/reports/breakdown-list';
 import { PeriodSwitcher, type PeriodView } from '@/features/reports/period-switcher';
 import { TotalCard } from '@/features/reports/total-card';
 import { WeekCard } from '@/features/reports/week-card';
+import { YearList } from '@/features/reports/year-list';
 import {
   useCategoryBreakdown,
   useDailyTotals,
@@ -21,7 +23,7 @@ function openDay(date: string) {
 }
 
 /**
- * Reports hosts the period views (plan §5.6–§5.7 / phases 3.3–3.4). The switcher
+ * Reports hosts the period views (plan §5.6–§5.8 / phases 3.3–3.6). The switcher
  * owns which view is mounted, so only the active period's queries run.
  */
 export default function ReportsScreen() {
@@ -33,16 +35,26 @@ export default function ReportsScreen() {
 
   const month = getMonthPeriod(new Date(), monthStartDay);
   const week = getWeekPeriod(new Date(), weekStartDay);
+  const year = new Date().getFullYear();
+  const yearPeriod = getYearPeriod(year);
 
   const subtitle =
     view === 'week'
       ? `${f.shortDate(week.start)} – ${f.shortDate(week.end)}`
-      : f.monthYear(month.start);
+      : view === 'year'
+        ? f.year(year)
+        : f.monthYear(month.start);
 
   return (
     <Screen title={t('reports.title')} subtitle={subtitle}>
       <PeriodSwitcher value={view} onChange={setView} />
-      {view === 'week' ? <WeekSection week={week} /> : <MonthSection month={month} />}
+      {view === 'week' ? (
+        <WeekSection week={week} />
+      ) : view === 'year' ? (
+        <YearSection year={year} period={yearPeriod} />
+      ) : (
+        <MonthSection month={month} />
+      )}
     </Screen>
   );
 }
@@ -59,6 +71,29 @@ function WeekSection({ week }: { week: DatePeriod }) {
       onRetry={() => void daily.refetch()}
       onSelectDay={openDay}
     />
+  );
+}
+
+function YearSection({ year, period }: { year: number; period: DatePeriod }) {
+  const { t } = useTranslation();
+  const daily = useDailyTotals(period);
+  const months = summarizeYearMonths(getYearMonths(year), daily.data ?? []);
+  const totals = sumYearMonths(months);
+
+  return (
+    <>
+      <TotalCard
+        title={t('reports.thisYear')}
+        period={period}
+        expenseMinor={totals.expenseMinor}
+        incomeMinor={totals.incomeMinor}
+        count={totals.count}
+        isPending={daily.isPending}
+        isError={daily.isError}
+        onRetry={() => void daily.refetch()}
+      />
+      {daily.isPending || daily.isError ? null : <YearList months={months} />}
+    </>
   );
 }
 

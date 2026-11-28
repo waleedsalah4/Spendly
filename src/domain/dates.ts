@@ -51,6 +51,10 @@ export function formatMonthYear(isoDate: string, language: AppLanguage): string 
   return format(parseIsoDate(isoDate), 'MMMM yyyy', { locale: getDateLocale(language) });
 }
 
+export function formatMonthName(isoDate: string, language: AppLanguage): string {
+  return format(parseIsoDate(isoDate), 'LLLL', { locale: getDateLocale(language) });
+}
+
 /**
  * Seven short weekday labels, indexed exactly like `Date.getDay()`:
  * 0 = Sunday … 6 = Saturday. The `weekStartDay` setting uses the same

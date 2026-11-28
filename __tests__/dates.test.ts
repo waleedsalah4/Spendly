@@ -1,6 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { addDaysIso, isValidIsoDate } from '@/domain/dates';
+import { addDaysIso, formatMonthName, isValidIsoDate } from '@/domain/dates';
+
+describe('formatMonthName', () => {
+  it('uses the locale month name', () => {
+    expect(formatMonthName('2026-01-01', 'en')).toBe('January');
+    expect(formatMonthName('2026-01-01', 'ar')).toBe('يناير');
+  });
+});
 
 describe('isValidIsoDate', () => {
   it('accepts real calendar days in YYYY-MM-DD form', () => {
