@@ -7,6 +7,7 @@ import {
   readCategoryBreakdown,
   readDailyTotals,
   readDayEntries,
+  readPeriodEntries,
   readPeriodTotals,
   readTransaction,
 } from '@/services/transactions';
@@ -108,6 +109,7 @@ describe('readDayEntries', () => {
         id: 7,
         kind: 'expense',
         amount_minor: 3500,
+        date: '2026-11-18',
         description: 'Coffee',
         category_id: 4,
         category_name: 'Coffee',
@@ -117,6 +119,7 @@ describe('readDayEntries', () => {
         id: 8,
         kind: 'income',
         amount_minor: 1500000,
+        date: '2026-11-18',
         description: 'Salary',
         category_id: null,
         category_name: null,
@@ -129,6 +132,7 @@ describe('readDayEntries', () => {
         id: 7,
         kind: 'expense',
         amountMinor: 3500,
+        date: '2026-11-18',
         description: 'Coffee',
         categoryId: 4,
         categoryName: 'Coffee',
@@ -138,13 +142,54 @@ describe('readDayEntries', () => {
         id: 8,
         kind: 'income',
         amountMinor: 1500000,
+        date: '2026-11-18',
         description: 'Salary',
         categoryId: null,
         categoryName: null,
         categoryColor: null,
       },
     ]);
-    expect(fake.calls[0]?.params).toEqual(['2026-11-18']);
+    expect(fake.calls[0]?.params).toEqual(['2026-11-18', '2026-11-18']);
+  });
+});
+
+describe('readPeriodEntries', () => {
+  it('maps rows and queries the inclusive range', async () => {
+    const { fake, db } = setup(null, [
+      {
+        id: 9,
+        kind: 'expense',
+        amount_minor: 2500,
+        date: '2026-11-20',
+        description: 'Lunch',
+        category_id: 2,
+        category_name: 'Food',
+        category_color: '#0f766e',
+      },
+    ]);
+
+    await expect(
+      readPeriodEntries(db, { start: '2026-11-01', end: '2026-11-30' }),
+    ).resolves.toEqual([
+      {
+        id: 9,
+        kind: 'expense',
+        amountMinor: 2500,
+        date: '2026-11-20',
+        description: 'Lunch',
+        categoryId: 2,
+        categoryName: 'Food',
+        categoryColor: '#0f766e',
+      },
+    ]);
+    expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('returns an empty list for a range without entries', async () => {
+    const { db } = setup(null, []);
+    await expect(
+      readPeriodEntries(db, { start: '2026-01-01', end: '2026-01-31' }),
+    ).resolves.toEqual([]);
   });
 });
 

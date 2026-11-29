@@ -7,8 +7,8 @@ import {
   deleteTransaction as deleteTransactionRow,
   getCategoryBreakdown,
   getDailyTotals,
-  getDayTransactions,
   getPeriodTotals,
+  getPeriodTransactions,
   getTransactionById,
   insertTransaction as insertTransactionRow,
   updateTransaction as updateTransactionRow,
@@ -54,7 +54,15 @@ export async function readDayEntries(
   db: SQLiteDatabase,
   isoDate: string,
 ): Promise<TransactionListItem[]> {
-  return getDayTransactions(db, isoDate);
+  return getPeriodTransactions(db, { start: isoDate, end: isoDate });
+}
+
+/** Entries for any inclusive range, newest day first (plan §5.9). */
+export async function readPeriodEntries(
+  db: SQLiteDatabase,
+  period: DatePeriod,
+): Promise<TransactionListItem[]> {
+  return getPeriodTransactions(db, period);
 }
 
 /**

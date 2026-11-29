@@ -23,6 +23,8 @@ export interface TransactionListItem {
   id: number;
   kind: TransactionKind;
   amountMinor: number;
+  /** Local `YYYY-MM-DD`; the range list shows it, the day list omits it. */
+  date: string;
   description: string;
   categoryId: number | null;
   categoryName: string | null;
@@ -77,6 +79,7 @@ interface TransactionDbRow {
   id: number;
   kind: TransactionKind;
   amount_minor: number;
+  date: string;
   description: string;
   category_id: number | null;
   category_name: string | null;
@@ -153,30 +156,37 @@ export async function getDailyTotals(
   }));
 }
 
-export async function getDayTransactions(
+/**
+ * Entries for an inclusive period, newest day first, then newest entry first.
+ * The day view passes a one-day period, so day and range lists share one query.
+ */
+export async function getPeriodTransactions(
   db: SQLiteDatabase,
-  isoDate: string,
+  period: DatePeriod,
 ): Promise<TransactionListItem[]> {
   const rows = await db.getAllAsync<TransactionDbRow>(
     `SELECT
        t.id,
        t.kind,
        t.amount_minor,
+       t.date,
        t.description,
        t.category_id,
        c.name AS category_name,
        c.color AS category_color
      FROM transactions t
      LEFT JOIN categories c ON c.id = t.category_id
-     WHERE t.date = ?
-     ORDER BY t.created_at DESC, t.id DESC`,
-    isoDate,
+     WHERE t.date BETWEEN ? AND ?
+     ORDER BY t.date DESC, t.created_at DESC, t.id DESC`,
+    period.start,
+    period.end,
   );
 
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
     amountMinor: row.amount_minor,
+    date: row.date,
     description: row.description,
     categoryId: row.category_id,
     categoryName: row.category_name,

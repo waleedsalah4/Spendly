@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { todayIso } from '@/domain/dates';
 import { getMonthPeriod } from '@/domain/periods';
-import { useDayEntries, useMonthTotals } from '@/features/transactions/hooks';
+import { useDayEntries, usePeriodTotals } from '@/features/transactions/hooks';
 import { EntriesCard } from '@/features/today/entries-card';
 import { MonthSummaryCard } from '@/features/today/month-summary-card';
 import { useFormatters } from '@/hooks/use-formatters';
@@ -21,7 +21,7 @@ export default function TodayScreen() {
   const today = todayIso();
   const month = getMonthPeriod(new Date(), monthStartDay);
 
-  const totals = useMonthTotals(month);
+  const totals = usePeriodTotals(month);
   const dayEntries = useDayEntries(today);
 
   const expenseMinor = totals.data?.expenseMinor ?? 0;

@@ -1,6 +1,18 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { addDaysIso, formatMonthName, isValidIsoDate } from '@/domain/dates';
+import {
+  addDaysIso,
+  formatMonthName,
+  formatShortDateWithYear,
+  isValidIsoDate,
+} from '@/domain/dates';
+
+describe('formatShortDateWithYear', () => {
+  it('includes the year in both languages', () => {
+    expect(formatShortDateWithYear('2026-11-18', 'en')).toBe('18 Nov 2026');
+    expect(formatShortDateWithYear('2026-11-18', 'ar')).toBe('18 نوفمبر 2026');
+  });
+});
 
 describe('formatMonthName', () => {
   it('uses the locale month name', () => {

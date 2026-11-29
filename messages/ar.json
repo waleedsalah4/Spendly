@@ -98,7 +98,9 @@
     "deleteBody": "سيتم حذف هذا القيد نهائيًا. لا يمكن التراجع.",
     "notFoundBody": "ربما تم حذفه.",
     "rowLabel": "{{description}}، {{category}}، {{amount}}",
-    "rowLabelNoDescription": "{{category}}، {{amount}}"
+    "rowLabelNoDescription": "{{category}}، {{amount}}",
+    "rowLabelDated": "{{date}}، {{description}}، {{category}}، {{amount}}",
+    "rowLabelNoDescriptionDated": "{{date}}، {{category}}، {{amount}}"
   },
   "transactions": {
     "errors": {
@@ -169,12 +171,22 @@
     "periodWeek": "أسبوع",
     "periodMonth": "شهر",
     "periodYear": "سنة",
+    "periodRange": "نطاق",
     "weekTotal": "مصروف هذا الأسبوع",
     "weekDayLabel": "{{date}}، المصروف {{amount}}",
     "weekDayLabelEmpty": "{{date}}، لا توجد قيود",
     "byMonth": "حسب الشهر",
     "yearMonthLabel": "{{month}}: المصروف {{expense}}، الدخل {{income}}، الصافي {{net}}",
     "yearMonthLabelEmpty": "{{month}}: لا توجد قيود",
+    "dateRange": "الفترة الزمنية",
+    "rangeFrom": "من",
+    "rangeTo": "إلى",
+    "customRange": "نطاق مخصص",
+    "rangeEntries": "القيود في النطاق",
+    "rangeEmptyTitle": "لا توجد قيود في هذا النطاق",
+    "rangeEmptyBody": "جرّب تاريخ بداية أو نهاية مختلفًا.",
+    "rangeNoExpenses": "لا توجد مصروفات في هذا النطاق بعد",
+    "rangeNoExpensesBody": "المصروفات التي تسجّلها في هذا النطاق ستظهر هنا مجمّعة حسب الفئة.",
     "income": "الدخل",
     "net": "الصافي",
     "byCategory": "حسب الفئة",

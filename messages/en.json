@@ -92,7 +92,9 @@
     "deleteBody": "This entry will be removed permanently. This cannot be undone.",
     "notFoundBody": "It may have been deleted.",
     "rowLabel": "{{description}}, {{category}}, {{amount}}",
-    "rowLabelNoDescription": "{{category}}, {{amount}}"
+    "rowLabelNoDescription": "{{category}}, {{amount}}",
+    "rowLabelDated": "{{date}}, {{description}}, {{category}}, {{amount}}",
+    "rowLabelNoDescriptionDated": "{{date}}, {{category}}, {{amount}}"
   },
   "transactions": {
     "errors": {
@@ -163,12 +165,22 @@
     "periodWeek": "Week",
     "periodMonth": "Month",
     "periodYear": "Year",
+    "periodRange": "Range",
     "weekTotal": "Spent this week",
     "weekDayLabel": "{{date}}, spent {{amount}}",
     "weekDayLabelEmpty": "{{date}}, no entries",
     "byMonth": "By month",
     "yearMonthLabel": "{{month}}: spent {{expense}}, income {{income}}, net {{net}}",
     "yearMonthLabelEmpty": "{{month}}: no entries",
+    "dateRange": "Date range",
+    "rangeFrom": "From",
+    "rangeTo": "To",
+    "customRange": "Custom range",
+    "rangeEntries": "Entries in range",
+    "rangeEmptyTitle": "No entries in this range",
+    "rangeEmptyBody": "Try a different start or end date.",
+    "rangeNoExpenses": "No expenses in this range yet",
+    "rangeNoExpensesBody": "Expenses you record in this range will be grouped by category here.",
     "income": "Income",
     "net": "Net",
     "byCategory": "By category",

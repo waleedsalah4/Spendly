@@ -24,6 +24,8 @@ interface EntriesCardProps {
   /** Optional footer link, e.g. Today → the full day view. */
   actionLabel?: string;
   onPressAction?: () => void;
+  /** Show each entry's date, for lists that span several days (custom range). */
+  showDate?: boolean;
 }
 
 /** A day's entries: count header, loading/empty states, entry rows, optional link. */
@@ -38,6 +40,7 @@ export function EntriesCard({
   emptyBody,
   actionLabel,
   onPressAction,
+  showDate,
 }: EntriesCardProps) {
   const { t } = useTranslation();
   const direction = useDirection();
@@ -65,7 +68,12 @@ export function EntriesCard({
         />
       ) : (
         entries.map((entry) => (
-          <EntryRow key={entry.id} entry={entry} onPress={() => onSelectEntry(entry.id)} />
+          <EntryRow
+            key={entry.id}
+            entry={entry}
+            showDate={showDate}
+            onPress={() => onSelectEntry(entry.id)}
+          />
         ))
       )}
 

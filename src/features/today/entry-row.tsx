@@ -9,10 +9,12 @@ import { useThemeColors } from '@/lib/theme/use-theme-colors';
 interface EntryRowProps {
   entry: TransactionListItem;
   onPress: () => void;
+  /** Show the entry date in the meta line, for lists that span several days. */
+  showDate?: boolean;
 }
 
 /** One transaction line: category dot, description, category and signed amount. */
-export function EntryRow({ entry, onPress }: EntryRowProps) {
+export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const colors = useThemeColors();
@@ -21,9 +23,19 @@ export function EntryRow({ entry, onPress }: EntryRowProps) {
   const description = entry.description || entry.categoryName || t('common.uncategorized');
   const category = entry.categoryName ?? t('common.uncategorized');
   const amount = f.signedMoney(isExpense ? -entry.amountMinor : entry.amountMinor);
+  const date = showDate ? f.longDate(entry.date) : undefined;
   const label = entry.description
-    ? t('entry.rowLabel', { description: entry.description, category, amount })
-    : t('entry.rowLabelNoDescription', { category, amount });
+    ? t(showDate ? 'entry.rowLabelDated' : 'entry.rowLabel', {
+        date,
+        description,
+        category,
+        amount,
+      })
+    : t(showDate ? 'entry.rowLabelNoDescriptionDated' : 'entry.rowLabelNoDescription', {
+        date,
+        category,
+        amount,
+      });
 
   return (
     <Pressable
@@ -43,9 +55,12 @@ export function EntryRow({ entry, onPress }: EntryRowProps) {
         </Text>
         <View className="flex-row items-center gap-1">
           <Icon name="tag-outline" size={11} color={colors.textMuted} />
-          <Text className="text-xs text-text-muted" numberOfLines={1}>
+          <Text className="flex-1 text-xs text-text-muted" numberOfLines={1}>
             {category}
           </Text>
+          {showDate ? (
+            <Text className="text-xs text-text-subtle">{f.shortDateWithYear(entry.date)}</Text>
+          ) : null}
         </View>
       </View>
       <Text

@@ -18,6 +18,8 @@ export const queryKeys = {
     dailyTotals: (period: DatePeriod) =>
       ['transactions', 'dailyTotals', period.start, period.end] as const,
     day: (isoDate: string) => ['transactions', 'day', isoDate] as const,
+    periodEntries: (period: DatePeriod) =>
+      ['transactions', 'periodEntries', period.start, period.end] as const,
     detail: (id: number) => ['transactions', 'detail', id] as const,
     breakdown: (period: DatePeriod) =>
       ['transactions', 'breakdown', period.start, period.end] as const,

@@ -47,6 +47,11 @@ export function formatShortDate(isoDate: string, language: AppLanguage): string 
   return format(parseIsoDate(isoDate), pattern, { locale: getDateLocale(language) });
 }
 
+/** Short date with the year, for lists that span more than one month. */
+export function formatShortDateWithYear(isoDate: string, language: AppLanguage): string {
+  return format(parseIsoDate(isoDate), 'd MMM yyyy', { locale: getDateLocale(language) });
+}
+
 export function formatMonthYear(isoDate: string, language: AppLanguage): string {
   return format(parseIsoDate(isoDate), 'MMMM yyyy', { locale: getDateLocale(language) });
 }

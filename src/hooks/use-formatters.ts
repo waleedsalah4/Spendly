@@ -13,6 +13,7 @@ import {
   formatMonthName,
   formatMonthYear,
   formatShortDate,
+  formatShortDateWithYear,
   getWeekdayLabels,
 } from '@/domain/dates';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -40,6 +41,8 @@ export function useFormatters() {
       longDate: (isoDate: string) => toDisplayDigits(formatLongDate(isoDate, language), digitStyle),
       shortDate: (isoDate: string) =>
         toDisplayDigits(formatShortDate(isoDate, language), digitStyle),
+      shortDateWithYear: (isoDate: string) =>
+        toDisplayDigits(formatShortDateWithYear(isoDate, language), digitStyle),
       monthYear: (isoDate: string) =>
         toDisplayDigits(formatMonthYear(isoDate, language), digitStyle),
       monthName: (isoDate: string) =>

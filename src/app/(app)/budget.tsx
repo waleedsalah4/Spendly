@@ -5,7 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Screen } from '@/components/ui/screen';
 import { Row, StatTile } from '@/components/ui/stat-tile';
 import { getMonthPeriod } from '@/domain/periods';
-import { useMonthTotals } from '@/features/transactions/hooks';
+import { usePeriodTotals } from '@/features/transactions/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useSettingsStore } from '@/stores/settings-store';
 
@@ -16,7 +16,7 @@ export default function BudgetScreen() {
 
   const month = getMonthPeriod(new Date(), monthStartDay);
 
-  const totals = useMonthTotals(month);
+  const totals = usePeriodTotals(month);
 
   const spent = totals.data?.expenseMinor ?? 0;
 

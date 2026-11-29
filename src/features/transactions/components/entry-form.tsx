@@ -15,7 +15,7 @@ import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
-import { DateField } from '@/features/transactions/components/date-field';
+import { DateField } from '@/components/ui/date-field';
 import {
   transactionInputSchema,
   transactionMessageKeyFor,

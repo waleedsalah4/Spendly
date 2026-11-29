@@ -16,10 +16,10 @@ interface DateFieldProps {
 }
 
 /**
- * Date field (plan §5.2 / phase 2.7). A pressable row opens the native OS
- * picker: the imperative dialog on Android, an inline sheet on iOS. The row
- * keeps the app's language and digit style; the picker itself is localized by
- * the OS.
+ * Date field (plan §5.2 / phase 2.7, reused by the 3.7 custom range). A pressable
+ * row opens the native OS picker: the imperative dialog on Android, an inline
+ * sheet on iOS. The row keeps the app's language and digit style; the picker
+ * itself is localized by the OS.
  */
 export function DateField({ value, onChange, label, error }: DateFieldProps) {
   const { t } = useTranslation();

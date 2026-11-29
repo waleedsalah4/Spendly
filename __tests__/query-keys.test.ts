@@ -12,6 +12,7 @@ describe('queryKeys.transactions', () => {
       queryKeys.transactions.dailyTotals(NOVEMBER),
       queryKeys.transactions.breakdown(NOVEMBER),
       queryKeys.transactions.day('2026-11-18'),
+      queryKeys.transactions.periodEntries(NOVEMBER),
       queryKeys.transactions.detail(7),
     ];
 
@@ -30,6 +31,9 @@ describe('queryKeys.transactions', () => {
     expect(queryKeys.transactions.day('2026-11-18')).not.toEqual(
       queryKeys.transactions.day('2026-11-19'),
     );
+    expect(queryKeys.transactions.periodEntries(NOVEMBER)).not.toEqual(
+      queryKeys.transactions.periodEntries(OCTOBER),
+    );
     expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.detail(8));
   });
 
@@ -39,6 +43,12 @@ describe('queryKeys.transactions', () => {
     );
     expect(queryKeys.transactions.dailyTotals(NOVEMBER)).not.toEqual(
       queryKeys.transactions.totals(NOVEMBER),
+    );
+    expect(queryKeys.transactions.periodEntries(NOVEMBER)).not.toEqual(
+      queryKeys.transactions.day('2026-11-18'),
+    );
+    expect(queryKeys.transactions.periodEntries(NOVEMBER)).not.toEqual(
+      queryKeys.transactions.breakdown(NOVEMBER),
     );
     expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.day('2026-11-18'));
   });

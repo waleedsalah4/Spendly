@@ -10,6 +10,7 @@ import {
   readCategoryBreakdown,
   readDailyTotals,
   readDayEntries,
+  readPeriodEntries,
   readPeriodTotals,
   readTransaction,
   updateTransaction,
@@ -38,7 +39,8 @@ export { transactionInputSchema, transactionMessageKeyFor } from '@/services/tra
  * `queryKeys.transactions.all` after a successful write.
  */
 
-export function useMonthTotals(period: DatePeriod) {
+/** Totals for any period: a custom month, a year, or a custom range. */
+export function usePeriodTotals(period: DatePeriod) {
   const db = useSQLiteContext();
   return useQuery({
     queryKey: queryKeys.transactions.totals(period),
@@ -51,6 +53,15 @@ export function useDayEntries(isoDate: string) {
   return useQuery({
     queryKey: queryKeys.transactions.day(isoDate),
     queryFn: () => readDayEntries(db, isoDate),
+  });
+}
+
+/** Entries for a custom range, newest day first (plan §5.9). */
+export function usePeriodEntries(period: DatePeriod) {
+  const db = useSQLiteContext();
+  return useQuery({
+    queryKey: queryKeys.transactions.periodEntries(period),
+    queryFn: () => readPeriodEntries(db, period),
   });
 }
 

@@ -15,6 +15,9 @@ interface BreakdownListProps {
   isPending: boolean;
   isError?: boolean;
   onRetry?: () => void;
+  /** Defaults to the month copy; the custom range passes its own title. */
+  emptyTitle?: string;
+  emptyBody?: string;
 }
 
 /** Expense breakdown by parent category, largest first (ordering comes from SQL). */
@@ -24,6 +27,8 @@ export function BreakdownList({
   isPending,
   isError = false,
   onRetry,
+  emptyTitle,
+  emptyBody,
 }: BreakdownListProps) {
   const { t } = useTranslation();
 
@@ -36,7 +41,11 @@ export function BreakdownList({
       ) : isError ? (
         <ErrorState onRetry={onRetry} />
       ) : rows.length === 0 ? (
-        <EmptyState icon="chart-donut" title={t('reports.noData')} body={t('reports.noDataBody')} />
+        <EmptyState
+          icon="chart-donut"
+          title={emptyTitle ?? t('reports.noData')}
+          body={emptyBody ?? t('reports.noDataBody')}
+        />
       ) : (
         rows.map((row) => {
           const share = totalMinor > 0 ? Math.round((row.totalMinor / totalMinor) * 100) : 0;
