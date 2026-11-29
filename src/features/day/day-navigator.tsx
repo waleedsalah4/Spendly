@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Text } from 'react-native';
+import { I18nManager, Platform, Pressable, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { DatePickerSheet, openAndroidDatePicker } from '@/components/ui/date-picker';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { addDaysIso, todayIso } from '@/domain/dates';
-import { useDirection } from '@/hooks/use-direction';
 import { useFormatters } from '@/hooks/use-formatters';
 
 interface DayNavigatorProps {
@@ -17,17 +16,19 @@ interface DayNavigatorProps {
 
 /**
  * Previous/next day controls plus a jump-to-date picker (plan §5.4 / phase
- * 2.8). The arrow icons follow the layout direction, so "previous" points the
- * way the day actually moves in the active language.
+ * 2.8). The physical left button always goes back and the right button always
+ * goes forward, in both languages; in RTL the children are ordered so the same
+ * positions survive the mirrored row.
  */
 export function DayNavigator({ date, onChangeDate }: DayNavigatorProps) {
   const { t } = useTranslation();
   const f = useFormatters();
-  const direction = useDirection();
   const [open, setOpen] = useState(false);
 
   const isToday = date === todayIso();
-  const rtl = direction === 'rtl';
+  // Match the native mirroring so the physical left is always back and the
+  // right is always forward, even before a pending RTL reload.
+  const rtl = I18nManager.isRTL;
 
   const openPicker = () => {
     if (Platform.OS === 'android') {
@@ -38,14 +39,25 @@ export function DayNavigator({ date, onChangeDate }: DayNavigatorProps) {
     setOpen(true);
   };
 
+  const previous = (
+    <NavButton
+      icon="chevron-left"
+      label={t('day.previous')}
+      onPress={() => onChangeDate(addDaysIso(date, -1))}
+    />
+  );
+  const next = (
+    <NavButton
+      icon="chevron-right"
+      label={t('day.next')}
+      onPress={() => onChangeDate(addDaysIso(date, 1))}
+    />
+  );
+
   return (
     <>
       <Card className="flex-row items-center justify-between gap-2">
-        <NavButton
-          icon={rtl ? 'chevron-right' : 'chevron-left'}
-          label={t('day.previous')}
-          onPress={() => onChangeDate(addDaysIso(date, -1))}
-        />
+        {rtl ? next : previous}
 
         <Pressable
           accessibilityRole="button"
@@ -61,11 +73,7 @@ export function DayNavigator({ date, onChangeDate }: DayNavigatorProps) {
           <Text className="text-xs text-text-muted">{t('day.jumpToDate')}</Text>
         </Pressable>
 
-        <NavButton
-          icon={rtl ? 'chevron-left' : 'chevron-right'}
-          label={t('day.next')}
-          onPress={() => onChangeDate(addDaysIso(date, 1))}
-        />
+        {rtl ? previous : next}
       </Card>
 
       {open ? (

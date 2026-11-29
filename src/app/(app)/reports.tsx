@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components/ui/screen';
+import { addDaysIso, parseIsoDate, todayIso } from '@/domain/dates';
 import { getMonthPeriod, getWeekPeriod, type DatePeriod } from '@/domain/periods';
 import { setRangeEnd, setRangeStart } from '@/domain/range';
 import { getYearMonths, getYearPeriod, summarizeYearMonths, sumYearMonths } from '@/domain/year';
@@ -29,8 +30,10 @@ function openEntry(id: number) {
 }
 
 /**
- * Reports hosts the period views (plan §5.6–§5.9 / phases 3.3–3.7). The switcher
- * owns which view is mounted, so only the active period's queries run.
+ * Reports hosts the period views (plan §5.6–§5.9 / phases 3.3–3.8a). The switcher
+ * owns which view is mounted, so only the active period's queries run. Week and
+ * month keep an anchor date instead of a fixed period, so changing
+ * `weekStartDay` or `monthStartDay` re-aligns the browsed period.
  */
 export default function ReportsScreen() {
   const { t } = useTranslation();
@@ -39,28 +42,33 @@ export default function ReportsScreen() {
   const weekStartDay = useSettingsStore((state) => state.weekStartDay);
   const [view, setView] = useState<PeriodView>('month');
   const [range, setRange] = useState<DatePeriod>(() => getMonthPeriod(new Date(), monthStartDay));
+  const [weekAnchor, setWeekAnchor] = useState(() => todayIso());
+  const [monthAnchor, setMonthAnchor] = useState(() => todayIso());
 
-  const month = getMonthPeriod(new Date(), monthStartDay);
-  const week = getWeekPeriod(new Date(), weekStartDay);
+  const month = getMonthPeriod(parseIsoDate(monthAnchor), monthStartDay);
+  const week = getWeekPeriod(parseIsoDate(weekAnchor), weekStartDay);
   const year = new Date().getFullYear();
   const yearPeriod = getYearPeriod(year);
 
-  let subtitle: string;
+  let subtitle: string | undefined;
   if (view === 'week') {
-    subtitle = `${f.shortDate(week.start)} – ${f.shortDate(week.end)}`;
+    // The card label carries the range; the subtitle keeps the browsed year visible.
+    subtitle = f.year(Number(week.start.slice(0, 4)));
   } else if (view === 'year') {
     subtitle = f.year(year);
   } else if (view === 'range') {
     subtitle = `${f.shortDateWithYear(range.start)} – ${f.shortDateWithYear(range.end)}`;
-  } else {
-    subtitle = f.monthYear(month.start);
   }
 
   return (
     <Screen title={t('reports.title')} subtitle={subtitle}>
       <PeriodSwitcher value={view} onChange={setView} />
       {view === 'week' ? (
-        <WeekSection week={week} />
+        <WeekSection
+          week={week}
+          onPrevious={() => setWeekAnchor(addDaysIso(week.start, -1))}
+          onNext={() => setWeekAnchor(addDaysIso(week.end, 1))}
+        />
       ) : view === 'year' ? (
         <YearSection year={year} period={yearPeriod} />
       ) : view === 'range' ? (
@@ -71,13 +79,25 @@ export default function ReportsScreen() {
           onSelectEntry={openEntry}
         />
       ) : (
-        <MonthSection month={month} />
+        <MonthSection
+          month={month}
+          onPrevious={() => setMonthAnchor(addDaysIso(month.start, -1))}
+          onNext={() => setMonthAnchor(addDaysIso(month.end, 1))}
+        />
       )}
     </Screen>
   );
 }
 
-function WeekSection({ week }: { week: DatePeriod }) {
+function WeekSection({
+  week,
+  onPrevious,
+  onNext,
+}: {
+  week: DatePeriod;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
   const daily = useDailyTotals(week);
 
   return (
@@ -88,6 +108,8 @@ function WeekSection({ week }: { week: DatePeriod }) {
       isError={daily.isError}
       onRetry={() => void daily.refetch()}
       onSelectDay={openDay}
+      onPrevious={onPrevious}
+      onNext={onNext}
     />
   );
 }
@@ -115,7 +137,17 @@ function YearSection({ year, period }: { year: number; period: DatePeriod }) {
   );
 }
 
-function MonthSection({ month }: { month: DatePeriod }) {
+function MonthSection({
+  month,
+  onPrevious,
+  onNext,
+}: {
+  month: DatePeriod;
+  onPrevious: () => void;
+  onNext: () => void;
+}) {
+  const { t } = useTranslation();
+  const f = useFormatters();
   const totals = usePeriodTotals(month);
   const breakdown = useCategoryBreakdown(month);
   const totalSpent = totals.data?.expenseMinor ?? 0;
@@ -123,6 +155,13 @@ function MonthSection({ month }: { month: DatePeriod }) {
   return (
     <>
       <TotalCard
+        title={f.monthYear(month.start)}
+        navigation={{
+          previousLabel: t('reports.previousMonth'),
+          nextLabel: t('reports.nextMonth'),
+          onPrevious,
+          onNext,
+        }}
         period={month}
         expenseMinor={totalSpent}
         incomeMinor={totals.data?.incomeMinor ?? 0}

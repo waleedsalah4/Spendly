@@ -1,6 +1,6 @@
 import { isRunningInExpoGo, reloadAppAsync } from 'expo';
-import { Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { Alert } from 'react-native';
 
 /**
  * RTL/LTR changes only take effect after a real app reload (plan §7.1).

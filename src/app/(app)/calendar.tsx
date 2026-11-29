@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { PeriodNavigator } from '@/components/ui/period-navigator';
 import { Screen } from '@/components/ui/screen';
 import {
   currentCalendarMonth,
@@ -13,7 +14,6 @@ import {
 } from '@/domain/calendar';
 import { todayIso } from '@/domain/dates';
 import { MonthGrid } from '@/features/calendar/month-grid';
-import { MonthNavigator } from '@/features/calendar/month-navigator';
 import { useDailyTotals } from '@/features/transactions/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -44,8 +44,10 @@ export default function CalendarScreen() {
   return (
     <Screen title={t('calendar.title')}>
       <Card className="gap-3">
-        <MonthNavigator
+        <PeriodNavigator
           label={f.monthYear(period.start)}
+          previousLabel={t('calendar.previous')}
+          nextLabel={t('calendar.next')}
           onPrevious={() => setMonth((value) => shiftCalendarMonth(value, -1))}
           onNext={() => setMonth((value) => shiftCalendarMonth(value, 1))}
         />

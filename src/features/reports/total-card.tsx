@@ -3,14 +3,24 @@ import { Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { PeriodNavigator } from '@/components/ui/period-navigator';
 import { Row, StatTile } from '@/components/ui/stat-tile';
 import type { DatePeriod } from '@/domain/periods';
 import { useFormatters } from '@/hooks/use-formatters';
 
+interface PeriodNavigation {
+  previousLabel: string;
+  nextLabel: string;
+  onPrevious: () => void;
+  onNext: () => void;
+}
+
 interface TotalCardProps {
   period: DatePeriod;
-  /** Defaults to "This month"; the year view passes "This year". */
+  /** Defaults to "This month"; the month view passes the month label. */
   title?: string;
+  /** When present, the header becomes previous/next controls around the title. */
+  navigation?: PeriodNavigation;
   expenseMinor: number;
   incomeMinor: number;
   count: number;
@@ -20,14 +30,15 @@ interface TotalCardProps {
 }
 
 /**
- * Period summary (plan §5.7–§5.8): spent, income, and net for a custom month
- * or the year, plus the covered range and entry count. Values arrive as integer
- * piastres and are formatted at this edge; a failed read shows a retry line
- * instead of zeros.
+ * Period summary (plan §5.7–§5.9): spent, income, and net for a browsed month,
+ * the year, or a custom range, plus the covered range and entry count. Values
+ * arrive as integer piastres and are formatted at this edge; a failed read shows
+ * a retry line instead of zeros.
  */
 export function TotalCard({
   period,
   title,
+  navigation,
   expenseMinor,
   incomeMinor,
   count,
@@ -39,15 +50,27 @@ export function TotalCard({
   const f = useFormatters();
   const netMinor = incomeMinor - expenseMinor;
   const heading = title ?? t('reports.thisMonth');
+  const range = `${f.shortDate(period.start)} – ${f.shortDate(period.end)}`;
 
   return (
     <Card className="gap-2">
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="text-base font-semibold text-text">{heading}</Text>
-        <Text className="text-xs text-text-muted">
-          {`${f.shortDate(period.start)} – ${f.shortDate(period.end)}`}
-        </Text>
-      </View>
+      {navigation ? (
+        <>
+          <PeriodNavigator
+            label={heading}
+            previousLabel={navigation.previousLabel}
+            nextLabel={navigation.nextLabel}
+            onPrevious={navigation.onPrevious}
+            onNext={navigation.onNext}
+          />
+          <Text className="text-center text-xs text-text-muted">{range}</Text>
+        </>
+      ) : (
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-base font-semibold text-text">{heading}</Text>
+          <Text className="text-xs text-text-muted">{range}</Text>
+        </View>
+      )}
 
       {isError ? (
         <ErrorState compact onRetry={onRetry} />

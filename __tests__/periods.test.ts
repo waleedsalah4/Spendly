@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
+import { addDaysIso, parseIsoDate } from '@/domain/dates';
 import { getMonthPeriod, getWeekPeriod, getEffectiveStartDay, getWeekDays } from '@/domain/periods';
 
 describe('getEffectiveStartDay', () => {
@@ -40,6 +41,19 @@ describe('getMonthPeriod', () => {
     expect(getMonthPeriod(new Date(2026, 0, 3), 25)).toEqual({
       start: '2025-12-25',
       end: '2026-01-24',
+    });
+  });
+
+  it('moves to the adjacent custom month from the boundary days', () => {
+    const november = { start: '2026-10-25', end: '2026-11-24' };
+
+    expect(getMonthPeriod(parseIsoDate(addDaysIso(november.end, 1)), 25)).toEqual({
+      start: '2026-11-25',
+      end: '2026-12-24',
+    });
+    expect(getMonthPeriod(parseIsoDate(addDaysIso(november.start, -1)), 25)).toEqual({
+      start: '2026-09-25',
+      end: '2026-10-24',
     });
   });
 });
@@ -87,6 +101,21 @@ describe('getWeekDays', () => {
     expect(days[0]).toEqual({ date: '2026-11-28', weekdayIndex: 6 });
     expect(days[3]).toEqual({ date: '2026-12-01', weekdayIndex: 2 });
     expect(days[6]).toEqual({ date: '2026-12-04', weekdayIndex: 5 });
+  });
+
+  it('crosses a year boundary without skipping a day', () => {
+    const period = getWeekPeriod(new Date(2026, 11, 31), 6); // 2026-12-31 is a Thursday
+
+    expect(period).toEqual({ start: '2026-12-26', end: '2027-01-01' });
+    expect(getWeekDays(period).map((day) => day.date)).toEqual([
+      '2026-12-26',
+      '2026-12-27',
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+    ]);
   });
 
   it('ignores the period end and always returns a full week from its start', () => {

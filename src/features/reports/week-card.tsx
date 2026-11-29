@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { PeriodNavigator } from '@/components/ui/period-navigator';
 import { todayIso } from '@/domain/dates';
 import { getWeekDays, type DatePeriod, type WeekDay } from '@/domain/periods';
 import type { DailyTotals } from '@/features/transactions/hooks';
@@ -17,12 +18,16 @@ interface WeekCardProps {
   onRetry?: () => void;
   /** Opens the day view for a row's local `YYYY-MM-DD`. */
   onSelectDay: (date: string) => void;
+  onPrevious: () => void;
+  onNext: () => void;
 }
 
 /**
- * This week's total and one row per day (plan §5.6 / phase 3.3). The card owns
- * no fetching: it fills the seven-day grid from the daily totals it receives, so
- * days with no entries still get a row and read as empty.
+ * One week's total and one row per day (plan §5.6 / phases 3.3, 3.8a). The card
+ * owns no fetching: it fills the seven-day grid from the daily totals it
+ * receives, so days with no entries still get a row and read as empty. The
+ * period navigator moves one week at a time; the label carries the years when
+ * the week crosses a new year.
  */
 export function WeekCard({
   period,
@@ -31,6 +36,8 @@ export function WeekCard({
   isError = false,
   onRetry,
   onSelectDay,
+  onPrevious,
+  onNext,
 }: WeekCardProps) {
   const { t } = useTranslation();
   const f = useFormatters();
@@ -43,10 +50,20 @@ export function WeekCard({
   }));
   const totalMinor = days.reduce((sum, day) => sum + (day.summary?.expenseMinor ?? 0), 0);
   const count = days.reduce((sum, day) => sum + (day.summary?.count ?? 0), 0);
+  const weekLabel =
+    period.start.slice(0, 4) === period.end.slice(0, 4)
+      ? `${f.shortDate(period.start)} – ${f.shortDate(period.end)}`
+      : `${f.shortDateWithYear(period.start)} – ${f.shortDateWithYear(period.end)}`;
 
   return (
     <Card className="gap-3">
-      <Text className="text-base font-semibold text-text">{t('reports.thisWeek')}</Text>
+      <PeriodNavigator
+        label={weekLabel}
+        previousLabel={t('reports.previousWeek')}
+        nextLabel={t('reports.nextWeek')}
+        onPrevious={onPrevious}
+        onNext={onNext}
+      />
 
       {isPending ? (
         <Text className="py-4 text-center text-sm text-text-muted">{t('common.loading')}</Text>
@@ -56,7 +73,7 @@ export function WeekCard({
         <>
           <View className="gap-0.5">
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="text-xs text-text-muted">{t('reports.weekTotal')}</Text>
+              <Text className="text-xs text-text-muted">{t('reports.totalSpent')}</Text>
               <Text className="text-xs text-text-muted">{t('common.entries', { count })}</Text>
             </View>
             <Text className="text-3xl font-bold text-text">{f.money(totalMinor)}</Text>
