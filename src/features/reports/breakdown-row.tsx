@@ -36,7 +36,7 @@ export function BreakdownRow({ row, share }: BreakdownRowProps) {
         />
       </View>
       <Text className="text-xs text-text-muted">
-        {t('reports.share')} {f.integer(share)}%
+        {t('reports.shareValue', { share: f.integer(share) })}
       </Text>
     </View>
   );

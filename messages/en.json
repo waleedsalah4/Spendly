@@ -186,7 +186,7 @@
     "byCategory": "By category",
     "noData": "No expenses this month yet",
     "noDataBody": "Expenses you record will be grouped by category here.",
-    "share": "Share",
+    "shareValue": "Share {{share}}%",
     "totalSpent": "Total spent"
   },
   "settings": {
