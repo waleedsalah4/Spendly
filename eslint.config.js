@@ -9,6 +9,12 @@ module.exports = defineConfig([
   expoConfig,
   eslintPluginPrettierRecommended,
   {
+    // The Windows checkout uses CRLF; force the plugin to match the files.
+    rules: {
+      'prettier/prettier': ['error', { endOfLine: 'auto' }],
+    },
+  },
+  {
     ignores: ['dist/*', 'expo-env.d.ts', 'nativewind-env.d.ts'],
   },
   {

@@ -7,4 +7,6 @@ module.exports = {
   trailingComma: 'all',
   printWidth: 100,
   tabWidth: 2,
+  // The repo is checked out on Windows with CRLF; preserve each file's endings.
+  endOfLine: 'auto',
 };

@@ -10,10 +10,7 @@
     "ios": {
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "CFBundleLocalizations": [
-          "en",
-          "ar"
-        ]
+        "CFBundleLocalizations": ["en", "ar"]
       }
     },
     "android": {
@@ -37,10 +34,7 @@
         "expo-localization",
         {
           "supportsRTL": true,
-          "supportedLocales": [
-            "en",
-            "ar"
-          ]
+          "supportedLocales": ["en", "ar"]
         }
       ],
       "expo-sharing",

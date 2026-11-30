@@ -6,7 +6,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import type { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
-import { Chip } from '@/components/ui/controls';
+import { Chip, Segmented, type SegmentOption } from '@/components/ui/controls';
 import { Icon } from '@/components/ui/icon';
 import { CATEGORY_COLORS, type CategoryKind, type CategoryNode } from '@/domain/categories';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
@@ -15,6 +15,7 @@ import {
   categoryInputSchema,
   categoryMessageKeyFor,
   useCreateCategory,
+  useUpdateCategory,
   type CategoryInput,
   type CategoryValidationError,
 } from '../hooks';
@@ -29,46 +30,76 @@ function isFormField(field: string): field is CategoryFormField {
   return (FORM_FIELDS as readonly string[]).includes(field);
 }
 
-interface CategoryCreateFormProps {
+const KIND_OPTIONS: SegmentOption<CategoryKind>[] = [
+  { value: 'expense', label: '' },
+  { value: 'income', label: '' },
+];
+
+interface CategoryFormProps {
+  mode: 'create' | 'edit';
+  /** Kind used when creating; edit mode uses `initial.kind`. */
   kind: CategoryKind;
-  /** Top-level categories of `kind`; the new category may sit under one. */
+  /** Show the expense/income switch in create mode. */
+  allowKindChange?: boolean;
+  /** Existing category when editing. */
+  initial?: CategoryNode;
+  /** Top-level categories across both kinds; the form filters by kind. */
   parents: CategoryNode[];
-  onCreated: (id: number) => void;
+  /** Edit mode: a parent with children must stay top-level. */
+  hasChildren?: boolean;
+  onSaved: (id: number) => void;
   onCancel: () => void;
 }
 
 /**
- * Inline category create (plan §5.2 / phase 2.9). The kind is fixed to the
- * picker's kind so the new category is immediately selectable; the parent is
- * optional and limited to top-level categories. The service schema is the same
+ * Create/edit category form (plan §5.2 / phase 2.9, extended for management).
+ * Kind is immutable when editing or when the entry picker is creating inline;
+ * a parent with subcategories stays top-level. The service schema is the same
  * one the form validates with, so the rules cannot drift.
  */
-export function CategoryCreateForm({
+export function CategoryForm({
+  mode,
   kind,
+  allowKindChange = false,
+  initial,
   parents,
-  onCreated,
+  hasChildren = false,
+  onSaved,
   onCancel,
-}: CategoryCreateFormProps) {
+}: CategoryFormProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const create = useCreateCategory();
+  const update = useUpdateCategory();
   const [formError, setFormError] = useState<string | null>(null);
+  const editing = mode === 'edit' && initial !== undefined;
 
   const {
     control,
     handleSubmit,
     setError,
     clearErrors,
+    setValue,
     formState: { errors },
   } = useForm<CategoryFormValues, unknown, CategoryInput>({
     resolver: zodResolver(categoryInputSchema),
     defaultValues: {
-      name: '',
-      kind,
-      parentId: null,
-      color: CATEGORY_COLORS[0],
+      name: initial?.name ?? '',
+      kind: initial?.kind ?? kind,
+      parentId: initial?.parentId ?? null,
+      color: initial?.color ?? CATEGORY_COLORS[0],
     },
   });
+
+  const [selectedKind, setSelectedKind] = useState<CategoryKind>(initial?.kind ?? kind);
+  const visibleParents = parents.filter(
+    (parent) => parent.kind === selectedKind && parent.id !== initial?.id,
+  );
+  const isPending = create.isPending || update.isPending;
+  const kindOptions: SegmentOption<CategoryKind>[] = KIND_OPTIONS.map((option) => ({
+    ...option,
+    label: option.value === 'expense' ? t('entry.kindExpense') : t('entry.kindIncome'),
+  }));
 
   const fieldError = (field: CategoryFormField): string | undefined => {
     const error = errors[field];
@@ -94,12 +125,15 @@ export function CategoryCreateForm({
     setFormError(null);
 
     try {
-      const result = await create.mutateAsync(values);
+      const result =
+        editing && initial
+          ? await update.mutateAsync({ id: initial.id, input: values })
+          : await create.mutateAsync(values);
       if (!result.ok) {
         applyErrors(result.errors);
         return;
       }
-      onCreated(result.data.id);
+      onSaved(result.data.id);
     } catch {
       setFormError('categories.errors.unexpected');
     }
@@ -112,7 +146,9 @@ export function CategoryCreateForm({
   return (
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-text">{t('categories.newTitle')}</Text>
+        <Text className="text-base font-semibold text-text">
+          {editing ? t('categories.editTitle') : t('categories.newTitle')}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
@@ -125,9 +161,28 @@ export function CategoryCreateForm({
 
       <View className="gap-1">
         <Text className="text-sm font-medium text-text-muted">{t('categories.kind')}</Text>
-        <Text className="text-base text-text">
-          {kind === 'expense' ? t('entry.kindExpense') : t('entry.kindIncome')}
-        </Text>
+        {editing || !allowKindChange ? (
+          <Text className="text-base text-text">
+            {selectedKind === 'expense' ? t('entry.kindExpense') : t('entry.kindIncome')}
+          </Text>
+        ) : (
+          <Controller
+            control={control}
+            name="kind"
+            render={({ field }) => (
+              <Segmented
+                options={kindOptions}
+                value={field.value as CategoryKind}
+                onChange={(next) => {
+                  field.onChange(next);
+                  setSelectedKind(next);
+                  setValue('parentId', null);
+                  clearErrors('parentId');
+                }}
+              />
+            )}
+          />
+        )}
       </View>
 
       <View className="gap-1">
@@ -142,7 +197,7 @@ export function CategoryCreateForm({
               placeholder={t('categories.namePlaceholder')}
               placeholderTextColor={colors.textSubtle}
               accessibilityLabel={t('categories.name')}
-              autoFocus
+              autoFocus={!editing}
               maxLength={60}
               returnKeyType="done"
               className={`rounded-2xl border bg-surface px-4 py-3 text-base text-text ${
@@ -156,33 +211,37 @@ export function CategoryCreateForm({
 
       <View className="gap-1">
         <Text className="text-sm font-medium text-text-muted">{t('categories.parent')}</Text>
-        <Controller
-          control={control}
-          name="parentId"
-          render={({ field }) => (
-            <View className="flex-row flex-wrap gap-2">
-              <Chip
-                label={t('categories.noParent')}
-                selected={field.value === null}
-                onPress={() => {
-                  field.onChange(null);
-                  clearErrors('parentId');
-                }}
-              />
-              {parents.map((parent) => (
+        {hasChildren ? (
+          <Text className="text-sm text-text-muted">{t('categories.parentLocked')}</Text>
+        ) : (
+          <Controller
+            control={control}
+            name="parentId"
+            render={({ field }) => (
+              <View className="flex-row flex-wrap gap-2">
                 <Chip
-                  key={parent.id}
-                  label={parent.name}
-                  selected={field.value === parent.id}
+                  label={t('categories.noParent')}
+                  selected={field.value == null}
                   onPress={() => {
-                    field.onChange(parent.id);
+                    field.onChange(null);
                     clearErrors('parentId');
                   }}
                 />
-              ))}
-            </View>
-          )}
-        />
+                {visibleParents.map((parent) => (
+                  <Chip
+                    key={parent.id}
+                    label={parent.name}
+                    selected={field.value === parent.id}
+                    onPress={() => {
+                      field.onChange(parent.id);
+                      clearErrors('parentId');
+                    }}
+                  />
+                ))}
+              </View>
+            )}
+          />
+        )}
         {parentError ? <Text className="text-xs text-danger">{parentError}</Text> : null}
       </View>
 
@@ -237,10 +296,10 @@ export function CategoryCreateForm({
           className="flex-1"
         />
         <Button
-          label={t('categories.create')}
+          label={editing ? t('categories.save') : t('categories.create')}
           icon="check"
           onPress={onSubmit}
-          disabled={create.isPending}
+          disabled={isPending}
           className="flex-1"
         />
       </View>

@@ -1,9 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback } from 'react';
 
 import { buildCategoryGroups, type CategoryKind } from '@/domain/categories';
 import { queryKeys } from '@/lib/query-keys';
-import { createCategory, readCategories, type CategoryInput } from '@/services/categories';
+import {
+  archiveCategory,
+  createCategory,
+  readCategories,
+  readCategory,
+  updateCategory,
+  type CategoryInput,
+  type CategoryMutationResult,
+} from '@/services/categories';
 
 export type { CategoryGroup, CategoryKind, CategoryNode } from '@/domain/categories';
 
@@ -41,17 +50,22 @@ export function useCategoryGroups(kind: CategoryKind) {
   });
 }
 
-/**
- * Create one category. A successful write invalidates every category read and
- * the Settings counts; a rejected write changes no data, so it does not refetch.
- */
-export function useCreateCategory() {
+/** One active category for the management edit screen. `null` disables it. */
+export function useCategory(id: number | null) {
   const db = useSQLiteContext();
+
+  return useQuery({
+    queryKey: queryKeys.categories.detail(id ?? 0),
+    queryFn: () => readCategory(db, id ?? 0),
+    enabled: id !== null,
+  });
+}
+
+function useInvalidateCategories() {
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (input: CategoryInput) => createCategory(db, input),
-    onSuccess: async (result) => {
+  return useCallback(
+    async (result: CategoryMutationResult) => {
       if (!result.ok) return;
 
       await Promise.all([
@@ -59,5 +73,45 @@ export function useCreateCategory() {
         queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
       ]);
     },
+    [queryClient],
+  );
+}
+
+/**
+ * Create one category. A successful write invalidates every category read and
+ * the Settings counts; a rejected write changes no data, so it does not refetch.
+ */
+export function useCreateCategory() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateCategories();
+
+  return useMutation({
+    mutationFn: (input: CategoryInput) => createCategory(db, input),
+    onSuccess: invalidateAfterWrite,
+  });
+}
+
+export interface UpdateCategoryVariables {
+  id: number;
+  input: CategoryInput;
+}
+
+export function useUpdateCategory() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateCategories();
+
+  return useMutation({
+    mutationFn: ({ id, input }: UpdateCategoryVariables) => updateCategory(db, id, input),
+    onSuccess: invalidateAfterWrite,
+  });
+}
+
+export function useArchiveCategory() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateCategories();
+
+  return useMutation({
+    mutationFn: (id: number) => archiveCategory(db, id),
+    onSuccess: invalidateAfterWrite,
   });
 }

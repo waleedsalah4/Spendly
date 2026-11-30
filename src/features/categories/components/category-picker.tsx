@@ -8,7 +8,7 @@ import { filterCategoryGroups, type CategoryGroup, type CategoryKind } from '@/d
 import { Spacing } from '@/lib/theme/tokens';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
-import { CategoryCreateForm } from './category-create-form';
+import { CategoryForm } from './category-form';
 
 interface CategoryPickerProps {
   /** Groups built by `useCategoryGroups` or `buildCategoryGroups`. */
@@ -61,11 +61,12 @@ export function CategoryPicker({
       {heading ? <Text className="text-sm font-medium text-text-muted">{heading}</Text> : null}
 
       {creating ? (
-        <CategoryCreateForm
+        <CategoryForm
           key={kind}
+          mode="create"
           kind={kind}
           parents={groups.map((group) => group.parent)}
-          onCreated={(id) => {
+          onSaved={(id) => {
             setCreating(false);
             setQuery('');
             onSelect(id);

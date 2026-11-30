@@ -35,5 +35,7 @@ export const queryKeys = {
     all: ['categories'] as const,
     /** Active categories of one kind, used by the entry picker. */
     list: (kind: CategoryKind) => ['categories', 'list', kind] as const,
+    /** One active category, used by the management edit screen. */
+    detail: (id: number) => ['categories', 'detail', id] as const,
   },
 } as const;

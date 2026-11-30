@@ -9,13 +9,13 @@ import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/controls';
+import { DateField } from '@/components/ui/date-field';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
-import { DateField } from '@/components/ui/date-field';
 import {
   transactionInputSchema,
   transactionMessageKeyFor,
@@ -341,6 +341,19 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
           ) : null}
         </View>
 
+        <Controller
+          control={control}
+          name="date"
+          render={({ field }) => (
+            <DateField
+              value={field.value}
+              onChange={field.onChange}
+              label={t('entry.date')}
+              error={fieldError('date')}
+            />
+          )}
+        />
+
         <View className="gap-1">
           <Controller
             control={control}
@@ -360,19 +373,6 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
           />
           {categoryError ? <Text className="text-xs text-danger">{categoryError}</Text> : null}
         </View>
-
-        <Controller
-          control={control}
-          name="date"
-          render={({ field }) => (
-            <DateField
-              value={field.value}
-              onChange={field.onChange}
-              label={t('entry.date')}
-              error={fieldError('date')}
-            />
-          )}
-        />
 
         {formError ? <Text className="text-center text-sm text-danger">{t(formError)}</Text> : null}
 

@@ -59,4 +59,9 @@ describe('queryKeys.categories', () => {
     expect(queryKeys.categories.list('expense')[0]).toBe(queryKeys.categories.all[0]);
     expect(queryKeys.categories.list('expense')).not.toEqual(queryKeys.categories.list('income'));
   });
+
+  it('keeps detail reads under the same prefix and separate by id', () => {
+    expect(queryKeys.categories.detail(1)[0]).toBe(queryKeys.categories.all[0]);
+    expect(queryKeys.categories.detail(1)).not.toEqual(queryKeys.categories.detail(2));
+  });
 });

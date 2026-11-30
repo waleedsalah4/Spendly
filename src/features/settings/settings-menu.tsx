@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
-import { SettingsRow } from '@/components/ui/settings-row';
 import type { IconName } from '@/components/ui/icon';
+import { SettingsRow } from '@/components/ui/settings-row';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 import { usePreferencesStore } from '@/stores/preferences-store';
@@ -17,6 +17,7 @@ type SettingsRoute =
   | '/settings/appearance'
   | '/settings/language'
   | '/settings/regional'
+  | '/settings/categories'
   | '/settings/data'
   | '/settings/about';
 
@@ -90,6 +91,16 @@ export function SettingsMenu() {
     {
       title: t('settings.yourData'),
       items: [
+        {
+          key: 'categories',
+          route: '/settings/categories',
+          icon: 'shape-outline',
+          iconColor: colors.info,
+          label: t('settings.categories'),
+          value: counts.isPending
+            ? undefined
+            : t('common.categories', { count: counts.data?.categories ?? 0 }),
+        },
         {
           key: 'data',
           route: '/settings/data',

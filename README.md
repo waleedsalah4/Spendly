@@ -26,7 +26,8 @@ record spending, and because I wanted to own the data.
 
 - **Fast entry:** amount, description, category, expense/income, and a backfill date; edit,
   delete, and "add another" without leaving the form.
-- **Categories:** grouped parent/child categories, colors, and inline creation from the picker.
+- **Categories:** grouped parent/child categories, colors, inline creation from the picker, and a
+  Settings page to create, edit, and archive categories.
 - **Today and day view:** month summary, today's entries, day totals, previous/next day,
   jump-to-date, and adding an entry for a specific day.
 - **Calendar:** Gregorian month grid with per-day totals, month navigation, and empty days that

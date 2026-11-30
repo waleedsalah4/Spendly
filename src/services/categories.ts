@@ -2,10 +2,15 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { z } from 'zod';
 
 import {
+  archiveCategory as archiveCategoryRow,
   countCategories,
+  countCategoryChildren,
+  getCategoryById,
   getCategoryParentInfo,
+  getNextCategorySortOrder,
   insertCategory as insertCategoryRow,
   listCategories,
+  updateCategory as updateCategoryRow,
 } from '@/db/repositories/categories';
 import type { CategoryKind, CategoryNode } from '@/domain/categories';
 
@@ -25,17 +30,33 @@ export async function readCategories(
 ): Promise<CategoryNode[]> {
   const rows = await listCategories(db);
 
-  return rows
-    .filter((row) => row.kind === kind)
-    .map((row) => ({
-      id: row.id,
-      name: row.name,
-      parentId: row.parentId,
-      kind: row.kind,
-      color: row.color,
-      icon: row.icon,
-      sortOrder: row.sortOrder,
-    }));
+  return rows.filter((row) => row.kind === kind).map(toCategoryNode);
+}
+
+function toCategoryNode(row: {
+  id: number;
+  name: string;
+  parentId: number | null;
+  kind: CategoryKind;
+  color: string;
+  icon: string | null;
+  sortOrder: number;
+}): CategoryNode {
+  return {
+    id: row.id,
+    name: row.name,
+    parentId: row.parentId,
+    kind: row.kind,
+    color: row.color,
+    icon: row.icon,
+    sortOrder: row.sortOrder,
+  };
+}
+
+/** One active category for the management edit screen, or null when missing. */
+export async function readCategory(db: SQLiteDatabase, id: number): Promise<CategoryNode | null> {
+  const row = await getCategoryById(db, id);
+  return row ? toCategoryNode(row) : null;
 }
 
 /**
@@ -51,7 +72,10 @@ export const CATEGORY_ERROR_KEYS = {
   parentNotFound: 'categories.errors.parentNotFound',
   parentKind: 'categories.errors.parentKind',
   parentDepth: 'categories.errors.parentDepth',
+  parentSelf: 'categories.errors.parentSelf',
+  parentChildren: 'categories.errors.parentChildren',
   color: 'categories.errors.color',
+  notFound: 'categories.errors.notFound',
   unexpected: 'categories.errors.unexpected',
 } as const;
 
@@ -112,12 +136,23 @@ function toValidationErrors(issues: readonly ValidationIssue[]): CategoryValidat
 type ValidatedCategoryInput =
   { ok: true; data: CategoryInput } | { ok: false; errors: CategoryValidationError[] };
 
+interface ValidateOptions {
+  /** Edit mode: the category being updated, so it cannot parent itself. */
+  categoryId?: number;
+  /** Edit mode: a parent with children must stay top-level. */
+  hasChildren?: boolean;
+}
+
 /**
  * Validate the payload, then enforce the tree invariant: a parent may be
  * omitted, but when present it must exist, match the kind, and be top-level
  * (the app supports two category levels).
  */
-async function validateInput(db: SQLiteDatabase, input: unknown): Promise<ValidatedCategoryInput> {
+async function validateInput(
+  db: SQLiteDatabase,
+  input: unknown,
+  options: ValidateOptions = {},
+): Promise<ValidatedCategoryInput> {
   const parsed = categoryInputSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, errors: toValidationErrors(parsed.error.issues) };
@@ -125,6 +160,19 @@ async function validateInput(db: SQLiteDatabase, input: unknown): Promise<Valida
 
   const { parentId, kind } = parsed.data;
   if (parentId !== null) {
+    if (options.categoryId !== undefined && parentId === options.categoryId) {
+      return {
+        ok: false,
+        errors: [{ field: 'parentId', messageKey: CATEGORY_ERROR_KEYS.parentSelf }],
+      };
+    }
+    if (options.hasChildren) {
+      return {
+        ok: false,
+        errors: [{ field: 'parentId', messageKey: CATEGORY_ERROR_KEYS.parentChildren }],
+      };
+    }
+
     const parent = await getCategoryParentInfo(db, parentId);
     if (!parent) {
       return {
@@ -163,6 +211,112 @@ export async function createCategory(
 
     const id = await insertCategoryRow(db, validated.data);
     return { ok: true, data: { id } };
+  } catch {
+    return {
+      ok: false,
+      errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.unexpected }],
+    };
+  }
+}
+
+const categoryIdSchema = z.number().int().positive();
+
+/**
+ * Update a category's name, colour and parent. The kind is immutable because
+ * entries already reference it; a parent with subcategories must stay top-level.
+ */
+export async function updateCategory(
+  db: SQLiteDatabase,
+  id: unknown,
+  input: unknown,
+): Promise<CategoryMutationResult> {
+  try {
+    const parsedId = categoryIdSchema.safeParse(id);
+    if (!parsedId.success) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const existing = await getCategoryById(db, parsedId.data);
+    if (!existing) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const hasChildren = (await countCategoryChildren(db, existing.id)) > 0;
+    const validated = await validateInput(db, input, {
+      categoryId: existing.id,
+      hasChildren,
+    });
+    if (!validated.ok) return validated;
+
+    if (validated.data.kind !== existing.kind) {
+      return {
+        ok: false,
+        errors: [{ field: 'kind', messageKey: CATEGORY_ERROR_KEYS.kind }],
+      };
+    }
+
+    const sortOrder =
+      existing.parentId === validated.data.parentId
+        ? null
+        : await getNextCategorySortOrder(db, existing.kind, validated.data.parentId);
+
+    const changes = await updateCategoryRow(db, existing.id, validated.data, sortOrder);
+    if (changes === 0) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    return { ok: true, data: { id: existing.id } };
+  } catch {
+    return {
+      ok: false,
+      errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.unexpected }],
+    };
+  }
+}
+
+/**
+ * Soft-delete a category and its subcategories. Entries keep their category and
+ * totals; the picker and counts only read active rows.
+ */
+export async function archiveCategory(
+  db: SQLiteDatabase,
+  id: unknown,
+): Promise<CategoryMutationResult> {
+  try {
+    const parsedId = categoryIdSchema.safeParse(id);
+    if (!parsedId.success) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const existing = await getCategoryById(db, parsedId.data);
+    if (!existing) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const changes = await archiveCategoryRow(db, parsedId.data);
+    if (changes === 0) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    return { ok: true, data: { id: parsedId.data } };
   } catch {
     return {
       ok: false,
