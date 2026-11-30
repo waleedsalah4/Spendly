@@ -7,8 +7,11 @@ import { queryKeys } from '@/lib/query-keys';
 import {
   archiveCategory,
   createCategory,
+  readArchivedCategories,
+  readArchivedCategory,
   readCategories,
   readCategory,
+  restoreCategory,
   updateCategory,
   type CategoryInput,
   type CategoryMutationResult,
@@ -19,6 +22,7 @@ export type { CategoryGroup, CategoryKind, CategoryNode } from '@/domain/categor
 export { categoryInputSchema, categoryMessageKeyFor } from '@/services/categories';
 
 export type {
+  ArchivedCategory,
   CategoryInput,
   CategoryMutationResult,
   CategoryValidationError,
@@ -57,6 +61,27 @@ export function useCategory(id: number | null) {
   return useQuery({
     queryKey: queryKeys.categories.detail(id ?? 0),
     queryFn: () => readCategory(db, id ?? 0),
+    enabled: id !== null,
+  });
+}
+
+/** Archived categories for the management Archived card. */
+export function useArchivedCategories() {
+  const db = useSQLiteContext();
+
+  return useQuery({
+    queryKey: queryKeys.categories.archived,
+    queryFn: () => readArchivedCategories(db),
+  });
+}
+
+/** One archived category for the restore screen. `null` disables it. */
+export function useArchivedCategory(id: number | null) {
+  const db = useSQLiteContext();
+
+  return useQuery({
+    queryKey: queryKeys.categories.archivedDetail(id ?? 0),
+    queryFn: () => readArchivedCategory(db, id ?? 0),
     enabled: id !== null,
   });
 }
@@ -112,6 +137,16 @@ export function useArchiveCategory() {
 
   return useMutation({
     mutationFn: (id: number) => archiveCategory(db, id),
+    onSuccess: invalidateAfterWrite,
+  });
+}
+
+export function useRestoreCategory() {
+  const db = useSQLiteContext();
+  const invalidateAfterWrite = useInvalidateCategories();
+
+  return useMutation({
+    mutationFn: (id: number) => restoreCategory(db, id),
     onSuccess: invalidateAfterWrite,
   });
 }

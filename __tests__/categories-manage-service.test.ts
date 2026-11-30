@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   CATEGORY_ERROR_KEYS,
   archiveCategory,
+  restoreCategory,
   updateCategory,
   type CategoryInput,
 } from '@/services/categories';
@@ -29,7 +30,7 @@ const INPUT: CategoryInput = {
 
 class FakeManageDatabase {
   readonly rows = new Map<number, Row>();
-  failure: 'read' | 'children' | 'update' | 'archive' | null = null;
+  failure: 'read' | 'children' | 'update' | 'archive' | 'restore' | null = null;
   nextSort = 5;
 
   private dbRow(row: Row) {
@@ -51,6 +52,18 @@ class FakeManageDatabase {
     }
     if (this.failure === 'children' && sql.includes('COUNT(*) AS count')) {
       throw new Error('database is locked');
+    }
+
+    if (sql.includes('SELECT parent_id FROM categories')) {
+      const row = this.rows.get(Number(params[0]));
+      return row && row.archived ? { parent_id: row.parentId } : null;
+    }
+
+    if (sql.includes('p.name AS parent_name')) {
+      const row = this.rows.get(Number(params[0]));
+      if (!row || !row.archived) return null;
+      const parent = row.parentId === null ? null : this.rows.get(row.parentId);
+      return { ...this.dbRow(row), parent_name: parent?.name ?? null };
     }
 
     if (sql.includes('COUNT(*) AS count')) {
@@ -86,6 +99,9 @@ class FakeManageDatabase {
     if (this.failure === 'archive' && sql.includes('SET archived = 1')) {
       throw new Error('disk I/O error');
     }
+    if (this.failure === 'restore' && sql.includes('SET archived = 0')) {
+      throw new Error('disk I/O error');
+    }
 
     if (sql.includes('SET name = ?')) {
       const row = this.rows.get(Number(params[4]));
@@ -113,6 +129,24 @@ class FakeManageDatabase {
       const row = this.rows.get(Number(params[0]));
       if (!row || row.archived) return { changes: 0, lastInsertRowId: 0 };
       row.archived = true;
+      return { changes: 1, lastInsertRowId: 0 };
+    }
+
+    if (sql.includes('SET archived = 0 WHERE parent_id = ?')) {
+      let changes = 0;
+      for (const row of this.rows.values()) {
+        if (row.parentId === params[0] && row.archived) {
+          row.archived = false;
+          changes += 1;
+        }
+      }
+      return { changes, lastInsertRowId: 0 };
+    }
+
+    if (sql.includes('SET archived = 0 WHERE id = ?')) {
+      const row = this.rows.get(Number(params[0]));
+      if (!row || !row.archived) return { changes: 0, lastInsertRowId: 0 };
+      row.archived = false;
       return { changes: 1, lastInsertRowId: 0 };
     }
 
@@ -293,6 +327,57 @@ describe('archiveCategory', () => {
     fake.failure = 'archive';
 
     await expect(archiveCategory(db, 1)).resolves.toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.unexpected }],
+    });
+  });
+});
+
+describe('restoreCategory', () => {
+  it('restores a parent and its subcategories', async () => {
+    const { fake, db } = setup([
+      { id: 1, parentId: null, archived: true },
+      { id: 2, parentId: 1, archived: true },
+      { id: 3, parentId: null },
+    ]);
+
+    const result = await restoreCategory(db, 1);
+
+    expect(result).toEqual({ ok: true, data: { id: 1 } });
+    expect(fake.rows.get(1)?.archived).toBe(false);
+    expect(fake.rows.get(2)?.archived).toBe(false);
+    expect(fake.rows.get(3)?.archived).toBe(false);
+  });
+
+  it('restores an archived parent when restoring its subcategory', async () => {
+    const { fake, db } = setup([
+      { id: 1, parentId: null, archived: true },
+      { id: 2, parentId: 1, archived: true },
+    ]);
+
+    const result = await restoreCategory(db, 2);
+
+    expect(result).toEqual({ ok: true, data: { id: 2 } });
+    expect(fake.rows.get(1)?.archived).toBe(false);
+    expect(fake.rows.get(2)?.archived).toBe(false);
+  });
+
+  it('reports a category that is not archived', async () => {
+    const { db } = setup([{ id: 1, parentId: null }]);
+
+    const result = await restoreCategory(db, 1);
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+    });
+  });
+
+  it('maps a failed restore to the unexpected error', async () => {
+    const { fake, db } = setup([{ id: 1, parentId: null, archived: true }]);
+    fake.failure = 'restore';
+
+    await expect(restoreCategory(db, 1)).resolves.toEqual({
       ok: false,
       errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.unexpected }],
     });

@@ -5,12 +5,16 @@ import {
   archiveCategory as archiveCategoryRow,
   countCategories,
   countCategoryChildren,
+  getArchivedCategoryById,
   getCategoryById,
   getCategoryParentInfo,
   getNextCategorySortOrder,
   insertCategory as insertCategoryRow,
+  listArchivedCategories,
   listCategories,
+  restoreCategory as restoreCategoryRow,
   updateCategory as updateCategoryRow,
+  type ArchivedCategoryRow,
 } from '@/db/repositories/categories';
 import type { CategoryKind, CategoryNode } from '@/domain/categories';
 
@@ -57,6 +61,28 @@ function toCategoryNode(row: {
 export async function readCategory(db: SQLiteDatabase, id: number): Promise<CategoryNode | null> {
   const row = await getCategoryById(db, id);
   return row ? toCategoryNode(row) : null;
+}
+
+export interface ArchivedCategory extends CategoryNode {
+  /** Name of the parent at archive time; null for a top-level category. */
+  parentName: string | null;
+}
+
+function toArchivedCategory(row: ArchivedCategoryRow): ArchivedCategory {
+  return { ...toCategoryNode(row), parentName: row.parentName };
+}
+
+export async function readArchivedCategories(db: SQLiteDatabase): Promise<ArchivedCategory[]> {
+  const rows = await listArchivedCategories(db);
+  return rows.map(toArchivedCategory);
+}
+
+export async function readArchivedCategory(
+  db: SQLiteDatabase,
+  id: number,
+): Promise<ArchivedCategory | null> {
+  const row = await getArchivedCategoryById(db, id);
+  return row ? toArchivedCategory(row) : null;
 }
 
 /**
@@ -309,6 +335,45 @@ export async function archiveCategory(
     }
 
     const changes = await archiveCategoryRow(db, parsedId.data);
+    if (changes === 0) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    return { ok: true, data: { id: parsedId.data } };
+  } catch {
+    return {
+      ok: false,
+      errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.unexpected }],
+    };
+  }
+}
+
+/** Restore an archived category. A parent also restores its subcategories. */
+export async function restoreCategory(
+  db: SQLiteDatabase,
+  id: unknown,
+): Promise<CategoryMutationResult> {
+  try {
+    const parsedId = categoryIdSchema.safeParse(id);
+    if (!parsedId.success) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const existing = await getArchivedCategoryById(db, parsedId.data);
+    if (!existing) {
+      return {
+        ok: false,
+        errors: [{ field: 'form', messageKey: CATEGORY_ERROR_KEYS.notFound }],
+      };
+    }
+
+    const changes = await restoreCategoryRow(db, parsedId.data);
     if (changes === 0) {
       return {
         ok: false,

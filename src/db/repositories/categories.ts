@@ -11,6 +11,11 @@ export interface CategoryRow {
   archived: boolean;
 }
 
+/** An archived category plus its parent name for the archived list. */
+export interface ArchivedCategoryRow extends CategoryRow {
+  parentName: string | null;
+}
+
 /** A validated category about to be written. The service owns validation. */
 export interface CategoryWriteInput {
   name: string;
@@ -37,6 +42,10 @@ interface CategoryDbRow {
   archived: number;
 }
 
+interface ArchivedCategoryDbRow extends CategoryDbRow {
+  parent_name: string | null;
+}
+
 function mapCategory(row: CategoryDbRow): CategoryRow {
   return {
     id: row.id,
@@ -48,6 +57,10 @@ function mapCategory(row: CategoryDbRow): CategoryRow {
     sortOrder: row.sort_order,
     archived: row.archived === 1,
   };
+}
+
+function mapArchivedCategory(row: ArchivedCategoryDbRow): ArchivedCategoryRow {
+  return { ...mapCategory(row), parentName: row.parent_name };
 }
 
 export async function countCategories(db: SQLiteDatabase): Promise<number> {
@@ -86,6 +99,35 @@ export async function getCategoryById(
     categoryId,
   );
   return row ? mapCategory(row) : null;
+}
+
+/** One archived category plus its parent name, or null when it is not archived. */
+export async function getArchivedCategoryById(
+  db: SQLiteDatabase,
+  categoryId: number,
+): Promise<ArchivedCategoryRow | null> {
+  const row = await db.getFirstAsync<ArchivedCategoryDbRow>(
+    `SELECT c.id, c.name, c.parent_id, c.kind, c.color, c.icon, c.sort_order, c.archived,
+            p.name AS parent_name
+     FROM categories c
+     LEFT JOIN categories p ON p.id = c.parent_id
+     WHERE c.id = ? AND c.archived = 1`,
+    categoryId,
+  );
+  return row ? mapArchivedCategory(row) : null;
+}
+
+/** All archived categories, newest-independent but ordered by kind and name. */
+export async function listArchivedCategories(db: SQLiteDatabase): Promise<ArchivedCategoryRow[]> {
+  const rows = await db.getAllAsync<ArchivedCategoryDbRow>(
+    `SELECT c.id, c.name, c.parent_id, c.kind, c.color, c.icon, c.sort_order, c.archived,
+            p.name AS parent_name
+     FROM categories c
+     LEFT JOIN categories p ON p.id = c.parent_id
+     WHERE c.archived = 1
+     ORDER BY c.kind, c.sort_order, c.name`,
+  );
+  return rows.map(mapArchivedCategory);
 }
 
 /** Active subcategories of a category; used before moving/archiving a parent. */
@@ -198,6 +240,41 @@ export async function archiveCategory(db: SQLiteDatabase, categoryId: number): P
     );
     const result = await db.runAsync(
       'UPDATE categories SET archived = 1 WHERE id = ? AND archived = 0',
+      categoryId,
+    );
+    changes = result.changes;
+  });
+
+  return changes;
+}
+
+/**
+ * Undo an archive. Restoring a parent restores its subcategories; restoring a
+ * subcategory also restores an archived parent so the active tree stays valid.
+ */
+export async function restoreCategory(db: SQLiteDatabase, categoryId: number): Promise<number> {
+  let changes = 0;
+
+  await db.withTransactionAsync(async () => {
+    const row = await db.getFirstAsync<{ parent_id: number | null }>(
+      'SELECT parent_id FROM categories WHERE id = ? AND archived = 1',
+      categoryId,
+    );
+    if (!row) return;
+
+    if (row.parent_id !== null) {
+      await db.runAsync(
+        'UPDATE categories SET archived = 0 WHERE id = ? AND archived = 1',
+        row.parent_id,
+      );
+    }
+
+    await db.runAsync(
+      'UPDATE categories SET archived = 0 WHERE parent_id = ? AND archived = 1',
+      categoryId,
+    );
+    const result = await db.runAsync(
+      'UPDATE categories SET archived = 0 WHERE id = ? AND archived = 1',
       categoryId,
     );
     changes = result.changes;

@@ -70,6 +70,11 @@
     "notFoundTitle": "Category not found",
     "notFoundBody": "It may have been deleted.",
     "parentLocked": "This category has subcategories, so it must stay top-level.",
+    "archivedTitle": "Archived",
+    "archivedHint": "This category is hidden from new entries. Restore it to use it again.",
+    "restore": "Restore category",
+    "restoreHint": "Restoring a subcategory also restores its parent.",
+    "parentName": "Parent: {{parent}}",
     "errors": {
       "invalid": "Check the highlighted field.",
       "name": "Enter a category name.",

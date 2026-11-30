@@ -64,4 +64,12 @@ describe('queryKeys.categories', () => {
     expect(queryKeys.categories.detail(1)[0]).toBe(queryKeys.categories.all[0]);
     expect(queryKeys.categories.detail(1)).not.toEqual(queryKeys.categories.detail(2));
   });
+
+  it('keeps archived reads under the same prefix and separate by id', () => {
+    expect(queryKeys.categories.archived[0]).toBe(queryKeys.categories.all[0]);
+    expect(queryKeys.categories.archivedDetail(1)[0]).toBe(queryKeys.categories.all[0]);
+    expect(queryKeys.categories.archivedDetail(1)).not.toEqual(
+      queryKeys.categories.archivedDetail(2),
+    );
+  });
 });

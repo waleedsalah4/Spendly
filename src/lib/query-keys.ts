@@ -37,5 +37,9 @@ export const queryKeys = {
     list: (kind: CategoryKind) => ['categories', 'list', kind] as const,
     /** One active category, used by the management edit screen. */
     detail: (id: number) => ['categories', 'detail', id] as const,
+    /** All archived categories, shown in the management Archived card. */
+    archived: ['categories', 'archived'] as const,
+    /** One archived category for the restore screen. */
+    archivedDetail: (id: number) => ['categories', 'archivedDetail', id] as const,
   },
 } as const;
