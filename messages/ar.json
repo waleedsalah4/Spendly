@@ -199,6 +199,10 @@
   },
   "settings": {
     "title": "الإعدادات",
+    "preferences": "التفضيلات",
+    "yourData": "بياناتك",
+    "app": "التطبيق",
+    "rowLabel": "{{label}}: {{value}}",
     "appearance": "المظهر",
     "theme": "السمة",
     "themeSystem": "النظام",

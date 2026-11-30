@@ -193,6 +193,10 @@
   },
   "settings": {
     "title": "Settings",
+    "preferences": "Preferences",
+    "yourData": "Your data",
+    "app": "App",
+    "rowLabel": "{{label}}: {{value}}",
     "appearance": "Appearance",
     "theme": "Theme",
     "themeSystem": "System",

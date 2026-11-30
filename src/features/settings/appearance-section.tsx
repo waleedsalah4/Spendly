@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { SectionCard } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Segmented, type SegmentOption } from '@/components/ui/controls';
 import { usePreferencesStore, type ThemePreference } from '@/stores/preferences-store';
 
@@ -18,7 +18,7 @@ export function AppearanceSection() {
   ];
 
   return (
-    <SectionCard title={t('settings.appearance')}>
+    <Card>
       <View className="gap-3">
         <Text className="text-base font-medium text-text">{t('settings.theme')}</Text>
         <Segmented
@@ -29,6 +29,6 @@ export function AppearanceSection() {
           }}
         />
       </View>
-    </SectionCard>
+    </Card>
   );
 }

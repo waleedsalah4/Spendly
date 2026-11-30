@@ -38,11 +38,21 @@ module.exports = {
         danger: {
           DEFAULT: 'var(--color-danger)',
           light: 'var(--color-danger-light)',
+          foreground: 'var(--color-danger-foreground)',
         },
         info: {
           DEFAULT: 'var(--color-info)',
           light: 'var(--color-info-light)',
         },
+        hero: {
+          DEFAULT: 'var(--color-hero)',
+          raised: 'var(--color-hero-raised)',
+          text: 'var(--color-hero-text)',
+          muted: 'var(--color-hero-muted)',
+          positive: 'var(--color-hero-positive)',
+          negative: 'var(--color-hero-negative)',
+        },
+        accent: 'var(--color-accent)',
       },
       borderRadius: {
         sm: '4px',

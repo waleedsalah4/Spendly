@@ -22,60 +22,97 @@ export type ThemeColors = {
   warningLight: string;
   danger: string;
   dangerLight: string;
+  dangerForeground: string;
   info: string;
   infoLight: string;
+
+  /** Hero summary card (deep pine), its raised tiles, and its text. */
+  hero: string;
+  heroRaised: string;
+  heroText: string;
+  heroMuted: string;
+  heroPositive: string;
+  heroNegative: string;
+  /** Warm gold coin accent for badges and highlights. */
+  accent: string;
+  /** Soft decorative glow inside the hero card. */
+  heroGlow: string;
+  /** Tint for soft shadows; matches the surface so shadows never look grey. */
+  shadow: string;
 };
 
 export const lightColors: ThemeColors = {
-  primary: '#2563eb',
-  primaryHover: '#1d4ed8',
-  primaryLight: '#eff6ff',
-  primaryForeground: '#ffffff',
+  primary: '#0E7A63',
+  primaryHover: '#0B6652',
+  primaryLight: '#E2F3EE',
+  primaryForeground: '#FFFFFF',
 
-  bg: '#f8fafc',
-  surface: '#ffffff',
-  surfaceRaised: '#f1f5f9',
-  border: '#e2e8f0',
-  borderStrong: '#cbd5e1',
+  bg: '#F4F9F8',
+  surface: '#FFFFFF',
+  surfaceRaised: '#EBF4F2',
+  border: '#DDEAE6',
+  borderStrong: '#C5D8D2',
 
-  text: '#0f172a',
-  textMuted: '#64748b',
-  textSubtle: '#94a3b8',
+  text: '#09362E',
+  textMuted: '#4E6D66',
+  textSubtle: '#55766F',
 
-  success: '#15803d',
-  successLight: '#f0fdf4',
-  warning: '#b45309',
-  warningLight: '#fffbeb',
-  danger: '#b91c1c',
-  dangerLight: '#fef2f2',
-  info: '#0e7490',
-  infoLight: '#ecfeff',
+  success: '#0E7A63',
+  successLight: '#E2F3EE',
+  warning: '#8A5700',
+  warningLight: '#FFF4D6',
+  danger: '#B83E35',
+  dangerLight: '#FBE9E7',
+  dangerForeground: '#FFFFFF',
+  info: '#0F4C41',
+  infoLight: '#E4EEEC',
+
+  hero: '#09362E',
+  heroRaised: '#134C41',
+  heroText: '#F4F9F8',
+  heroMuted: '#A3BAB5',
+  heroPositive: '#5EE0BE',
+  heroNegative: '#FCA5A5',
+  accent: '#F5A623',
+  heroGlow: '#1FB594',
+  shadow: '#09362E',
 };
 
 export const darkColors: ThemeColors = {
-  primary: '#3b82f6',
-  primaryHover: '#2563eb',
-  primaryLight: '#172554',
-  primaryForeground: '#ffffff',
+  primary: '#1FB594',
+  primaryHover: '#3CD0AB',
+  primaryLight: '#0B2520',
+  primaryForeground: '#000000',
 
-  bg: '#0f172a',
-  surface: '#1e293b',
-  surfaceRaised: '#334155',
-  border: '#334155',
-  borderStrong: '#475569',
+  bg: '#000000',
+  surface: '#0A0F0E',
+  surfaceRaised: '#111816',
+  border: '#1A2421',
+  borderStrong: '#26332F',
 
-  text: '#f1f5f9',
-  textMuted: '#94a3b8',
-  textSubtle: '#64748b',
+  text: '#F4F9F8',
+  textMuted: '#8FA8A2',
+  textSubtle: '#6E8A84',
 
-  success: '#22c55e',
-  successLight: '#052e16',
-  warning: '#f59e0b',
-  warningLight: '#1c0a00',
-  danger: '#ef4444',
-  dangerLight: '#1c0606',
-  info: '#22d3ee',
-  infoLight: '#0c1f23',
+  success: '#1FB594',
+  successLight: '#0B2520',
+  warning: '#FFC837',
+  warningLight: '#211A08',
+  danger: '#F87171',
+  dangerLight: '#220F0F',
+  dangerForeground: '#2A0B0B',
+  info: '#8FA8A2',
+  infoLight: '#111816',
+
+  hero: '#0A0F0E',
+  heroRaised: '#111D1A',
+  heroText: '#F4F9F8',
+  heroMuted: '#8FA8A2',
+  heroPositive: '#5EE0BE',
+  heroNegative: '#FCA5A5',
+  accent: '#FFC837',
+  heroGlow: '#1FB594',
+  shadow: '#000000',
 };
 
 /** Radii scale (px) — matches globals.css --radius-*; default is `md` (8px). */

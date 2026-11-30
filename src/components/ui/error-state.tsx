@@ -14,6 +14,8 @@ interface ErrorStateProps {
   onRetry?: () => void;
   /** One line for use inside a summary card. */
   compact?: boolean;
+  /** Use the light hero palette when the compact block sits on a `HeroCard`. */
+  tone?: 'default' | 'onHero';
 }
 
 /**
@@ -21,15 +23,24 @@ interface ErrorStateProps {
  * zeros or empty lists, so screens pass `isError` + `onRetry` and show this
  * instead. All copy still comes from the translation files.
  */
-export function ErrorState({ title, body, onRetry, compact = false }: ErrorStateProps) {
+export function ErrorState({
+  title,
+  body,
+  onRetry,
+  compact = false,
+  tone = 'default',
+}: ErrorStateProps) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const heading = title ?? t('common.error');
+  const onHero = tone === 'onHero';
 
   if (compact) {
     return (
       <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-sm text-danger">{heading}</Text>
+        <Text className={`flex-1 text-sm ${onHero ? 'text-hero-text' : 'text-danger'}`}>
+          {heading}
+        </Text>
         {onRetry ? (
           <Pressable
             accessibilityRole="button"
@@ -39,8 +50,10 @@ export function ErrorState({ title, body, onRetry, compact = false }: ErrorState
             className="flex-row items-center gap-1"
             style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
           >
-            <Icon name="refresh" size={16} color={colors.primary} />
-            <Text className="text-sm font-medium text-primary">{t('common.retry')}</Text>
+            <Icon name="refresh" size={16} color={onHero ? colors.accent : colors.primary} />
+            <Text className={`text-sm font-medium ${onHero ? 'text-accent' : 'text-primary'}`}>
+              {t('common.retry')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
