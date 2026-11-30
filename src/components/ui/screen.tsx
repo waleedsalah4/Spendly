@@ -29,8 +29,8 @@ export function Screen({ title, subtitle, children, scroll = true }: ScreenProps
       }}
     >
       <View style={{ gap: Spacing.half }}>
-        <Text className="text-3xl font-bold text-text">{title}</Text>
-        {subtitle ? <Text className="text-sm text-text-muted">{subtitle}</Text> : null}
+        <Text className="text-3xl font-bold tracking-tight text-text">{title}</Text>
+        {subtitle ? <Text className="text-sm font-medium text-text-muted">{subtitle}</Text> : null}
       </View>
       {children}
     </View>

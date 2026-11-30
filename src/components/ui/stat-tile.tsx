@@ -1,7 +1,5 @@
 import { Text, View } from 'react-native';
 
-import { Card } from './card';
-
 interface StatTileProps {
   label: string;
   value: string;
@@ -14,14 +12,15 @@ const TONE: Record<NonNullable<StatTileProps['tone']>, string> = {
   danger: 'text-danger',
 };
 
+/** Flat raised tile for figures inside a card; no nested border. */
 export function StatTile({ label, value, tone = 'default' }: StatTileProps) {
   return (
-    <Card className="flex-1 gap-1 p-3">
-      <Text className="text-xs text-text-muted">{label}</Text>
-      <Text className={`text-lg font-semibold ${TONE[tone]}`} numberOfLines={1}>
+    <View className="flex-1 gap-1 rounded-2xl bg-surface-raised p-4">
+      <Text className="text-xs font-medium text-text-muted">{label}</Text>
+      <Text className={`text-lg font-bold ${TONE[tone]}`} numberOfLines={1}>
         {value}
       </Text>
-    </Card>
+    </View>
   );
 }
 

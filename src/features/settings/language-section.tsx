@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { SectionCard } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Segmented, type SegmentOption } from '@/components/ui/controls';
 import { useRestartPrompt } from '@/hooks/use-restart-prompt';
 import type { AppLocale } from '@/lib/i18n';
@@ -27,7 +27,7 @@ export function LanguageSection() {
   };
 
   return (
-    <SectionCard title={t('settings.language')}>
+    <Card>
       <Segmented
         options={localeOptions}
         value={locale ?? 'system'}
@@ -35,6 +35,6 @@ export function LanguageSection() {
           void changeLocale(value);
         }}
       />
-    </SectionCard>
+    </Card>
   );
 }

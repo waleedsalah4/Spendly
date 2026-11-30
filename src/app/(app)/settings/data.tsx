@@ -1,0 +1,18 @@
+import { Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+
+import { DataSection } from '@/features/settings/data-section';
+import { SettingsPage } from '@/features/settings/settings-page';
+
+export default function DataSettingsScreen() {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <Stack.Screen options={{ title: t('settings.data') }} />
+      <SettingsPage>
+        <DataSection />
+      </SettingsPage>
+    </>
+  );
+}

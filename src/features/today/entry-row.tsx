@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import type { TransactionListItem } from '@/features/transactions/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
+import { withAlpha } from '@/lib/theme/with-alpha';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 interface EntryRowProps {
@@ -20,6 +21,7 @@ export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
   const colors = useThemeColors();
 
   const isExpense = entry.kind === 'expense';
+  const categoryColor = entry.categoryColor ?? colors.textSubtle;
   const description = entry.description || entry.categoryName || t('common.uncategorized');
   const category = entry.categoryName ?? t('common.uncategorized');
   const amount = f.signedMoney(isExpense ? -entry.amountMinor : entry.amountMinor);
@@ -46,9 +48,11 @@ export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       <View
-        className="h-2.5 w-2.5 rounded-full"
-        style={{ backgroundColor: entry.categoryColor ?? colors.textSubtle }}
-      />
+        className="h-10 w-10 items-center justify-center rounded-2xl"
+        style={{ backgroundColor: withAlpha(categoryColor, 0.13) }}
+      >
+        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: categoryColor }} />
+      </View>
       <View className="flex-1">
         <Text className="text-sm font-medium text-text" numberOfLines={1}>
           {description}

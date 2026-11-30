@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { SectionCard } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Chip, Segmented, Stepper, type SegmentOption } from '@/components/ui/controls';
 import type { DigitStyle } from '@/domain/money';
 import { useUpdateSetting } from '@/features/settings/hooks';
@@ -24,7 +24,7 @@ export function RegionalSection() {
   ];
 
   return (
-    <SectionCard title={t('settings.regional')}>
+    <Card>
       <View className="gap-4">
         <Stepper
           label={t('settings.monthStartDay')}
@@ -69,6 +69,6 @@ export function RegionalSection() {
           />
         </View>
       </View>
-    </SectionCard>
+    </Card>
   );
 }

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { SectionCard } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { useSettingsCounts } from '@/features/settings/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 
@@ -14,7 +14,7 @@ export function DataSection() {
   const display = (value: number | undefined) => (counts.isPending ? '—' : f.integer(value ?? 0));
 
   return (
-    <SectionCard title={t('settings.data')}>
+    <Card>
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
           <Text className="text-base text-text">{t('settings.categoriesLabel')}</Text>
@@ -26,6 +26,6 @@ export function DataSection() {
         </View>
         <Text className="text-xs text-text-muted">{t('settings.onDevice')}</Text>
       </View>
-    </SectionCard>
+    </Card>
   );
 }

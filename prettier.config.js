@@ -1,13 +1,10 @@
 /** @type {import('prettier').Config} */
-// prettier-plugin-tailwindcss sorts Tailwind/NativeWind classes in `className`
-// using our tailwind.config.js, so class order stays consistent across the app.
+// Formatting only. The Tailwind class-sorting plugin was removed on purpose:
+// it reordered NativeWind classes on save and made the design work unpredictable.
 module.exports = {
   singleQuote: true,
   semi: true,
   trailingComma: 'all',
   printWidth: 100,
   tabWidth: 2,
-  plugins: ['prettier-plugin-tailwindcss'],
-  tailwindAttributes: ['className'],
-  tailwindConfig: './tailwind.config.js',
 };
