@@ -2,11 +2,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 /**
  * Forward-only schema migrations. Never edit a released migration — append a
- * new one and bump `SCHEMA_VERSION` (plan §4.2). `PRAGMA user_version` is the
- * single source of truth for the installed schema version.
+ * new one; `SCHEMA_VERSION` is derived from this list, so there is no second
+ * number to forget (plan §4.2). `PRAGMA user_version` is the single source of
+ * truth for the installed schema version.
  */
-
-export const SCHEMA_VERSION = 1;
 
 interface Migration {
   version: number;
@@ -98,6 +97,16 @@ const migrations: Migration[] = [
     },
   },
 ];
+
+/** Ordered migration numbers; a test enforces that they are contiguous from 1. */
+export const MIGRATION_VERSIONS = migrations.map((migration) => migration.version);
+
+/**
+ * The schema version this build expects. Deriving it from the last migration
+ * means appending a migration bumps the version automatically, so the constant
+ * can never disagree with the list it describes.
+ */
+export const SCHEMA_VERSION = MIGRATION_VERSIONS[MIGRATION_VERSIONS.length - 1] ?? 0;
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
   await db.execAsync('PRAGMA journal_mode = WAL;');
