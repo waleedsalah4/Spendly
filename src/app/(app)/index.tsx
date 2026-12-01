@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { todayIso } from '@/domain/dates';
 import { getMonthPeriod } from '@/domain/periods';
@@ -29,7 +30,22 @@ export default function TodayScreen() {
   const entries = dayEntries.data ?? [];
 
   return (
-    <Screen title={t('app.name')} subtitle={f.longDate(today)}>
+    <Screen
+      title={t('app.name')}
+      subtitle={f.longDate(today)}
+      action={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('search.open')}
+          hitSlop={8}
+          onPress={() => router.push('/search')}
+          className="h-11 w-11 items-center justify-center rounded-2xl bg-surface-raised"
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Icon name="magnify" size={22} />
+        </Pressable>
+      }
+    >
       <MonthSummaryCard
         monthStart={month.start}
         expenseMinor={expenseMinor}

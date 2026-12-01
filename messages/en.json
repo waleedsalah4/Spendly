@@ -165,6 +165,22 @@
     "dayLabelEmpty": "Day {{day}}, no entries",
     "openDayHint": "Opens the day view to review or add entries."
   },
+  "search": {
+    "title": "Search",
+    "heading": "Find an entry",
+    "open": "Search entries",
+    "fieldLabel": "Search entries",
+    "placeholder": "Description, note, or tag",
+    "clear": "Clear search",
+    "idleTitle": "Search your entries",
+    "idleBody": "Find entries by description, note, or tag.",
+    "results": "Results",
+    "totalSpent": "Total spent",
+    "income": "Income",
+    "searching": "Searching…",
+    "emptyTitle": "No matches",
+    "emptyBody": "Try a different word or spelling."
+  },
   "budget": {
     "title": "Budget",
     "emptyTitle": "No budget yet",

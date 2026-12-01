@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,6 +8,8 @@ import { useThemeColors } from '@/lib/theme/use-theme-colors';
 interface ScreenProps extends PropsWithChildren {
   title: string;
   subtitle?: string;
+  /** Optional control at the end of the title row (for example a search shortcut). */
+  action?: ReactNode;
   /** Set false for screens that manage their own scrolling (e.g. calendars). */
   scroll?: boolean;
 }
@@ -16,7 +18,7 @@ interface ScreenProps extends PropsWithChildren {
  * Standard screen frame: safe top inset, padded content, localized title.
  * Layout uses logical edges only, so it mirrors automatically in RTL.
  */
-export function Screen({ title, subtitle, children, scroll = true }: ScreenProps) {
+export function Screen({ title, subtitle, children, action, scroll = true }: ScreenProps) {
   const colors = useThemeColors();
 
   const content = (
@@ -29,7 +31,10 @@ export function Screen({ title, subtitle, children, scroll = true }: ScreenProps
       }}
     >
       <View style={{ gap: Spacing.half }}>
-        <Text className="text-3xl font-bold tracking-tight text-text">{title}</Text>
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 text-3xl font-bold tracking-tight text-text">{title}</Text>
+          {action ?? null}
+        </View>
         {subtitle ? <Text className="text-sm font-medium text-text-muted">{subtitle}</Text> : null}
       </View>
       {children}

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
 
 import type { SearchCriteria } from '@/domain/search';
@@ -14,10 +14,11 @@ export type {
 } from '@/services/search';
 
 /**
- * Search reads (plan §5.10 / phase 6.1). Keys are nested under
+ * Search reads (plan §5.10 / phases 6.1–6.2). Keys are nested under
  * `transactions.all`, so the existing entry-write invalidation refreshes search
  * results too. Debouncing belongs to the 6.2 screen: this hook runs when the
- * caller decides a criteria object is worth a query.
+ * caller decides a criteria object is worth a query. `keepPreviousData` keeps
+ * the last results on screen while the debounced query runs (decision 25).
  */
 export function useSearchTransactions(criteria: SearchCriteria, enabled = true) {
   const db = useSQLiteContext();
@@ -25,6 +26,7 @@ export function useSearchTransactions(criteria: SearchCriteria, enabled = true) 
   return useQuery({
     queryKey: queryKeys.transactions.search(criteria),
     queryFn: () => searchTransactions(db, criteria),
+    placeholderData: keepPreviousData,
     enabled,
   });
 }

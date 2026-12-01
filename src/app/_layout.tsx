@@ -102,6 +102,14 @@ function AppShell() {
               headerTintColor: colors.text,
             }}
           />
+          <Stack.Screen
+            name="search"
+            options={{
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.text,
+            }}
+          />
         </Stack>
       </LocaleProvider>
     </DirectionRoot>
