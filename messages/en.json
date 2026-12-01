@@ -237,12 +237,42 @@
     "version": "Version {{version}}"
   },
   "backup": {
+    "title": "Backup",
+    "body": "Save a full copy of your entries, categories, budgets, and settings.",
+    "create": "Create backup",
+    "creating": "Creating backup…",
+    "createHint": "The file opens in the share sheet so you can save it or send it elsewhere.",
+    "createdTitle": "Backup created",
+    "createdBody": "The backup file is ready.",
+    "restoreTitle": "Restore",
+    "restoreBody": "Choose a Spendly backup file to bring data back.",
+    "merge": "Merge backup",
+    "mergeHint": "Keep current data and add only missing rows.",
+    "replace": "Replace everything",
+    "replaceHint": "Delete all current data first, then restore the backup.",
+    "restoreWarning": "Replace cannot be undone. Choose merge if you want to keep current entries.",
+    "mergeConfirmTitle": "Merge this backup?",
+    "mergeConfirmBody": "Current data stays. Anything missing from {{file}} will be added.",
+    "mergeConfirmAction": "Merge",
+    "mergeSuccessTitle": "Backup merged",
+    "mergeSuccessBody": "Current data was kept and missing rows were added.",
+    "replaceConfirmTitle": "Replace all data?",
+    "replaceConfirmBody": "All current data will be deleted and replaced with {{file}}. This cannot be undone.",
+    "replaceConfirmAction": "Replace",
+    "replaceSuccessTitle": "Backup restored",
+    "replaceSuccessBody": "Current data was replaced.",
+    "restoring": "Restoring backup…",
+    "failedTitle": "Restore failed",
+    "shareDialogTitle": "Save Spendly backup",
     "errors": {
       "invalidFile": "This file is not a valid Spendly backup.",
       "schemaMismatch": "This backup was made with a different app version.",
       "invalidData": "This backup contains data this version cannot restore.",
       "invalidMode": "Choose how to restore this backup.",
-      "unexpected": "The backup could not be restored. Your current data is unchanged."
+      "unexpected": "The backup could not be restored. Your current data is unchanged.",
+      "createFailed": "The backup could not be created.",
+      "shareUnavailable": "Sharing is not available on this device.",
+      "readFailed": "The backup file could not be read."
     }
   },
   "errors": {

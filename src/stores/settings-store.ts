@@ -7,6 +7,11 @@ interface SettingsState extends AppSettings {
   hydrated: boolean;
   hydrate: (db: SQLiteDatabase) => Promise<void>;
   /**
+   * Re-read the SQLite settings after a restore replaced the table. The store
+   * never writes to SQLite itself; feature hooks own that call.
+   */
+  refresh: (db: SQLiteDatabase) => Promise<void>;
+  /**
    * Apply a value the settings service already validated and persisted. The
    * store never writes to SQLite itself; feature hooks own that call.
    */
@@ -43,5 +48,10 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   applySetting: (key, value) => {
     set({ [key]: value } as Pick<SettingsState, typeof key>);
+  },
+
+  refresh: async (db) => {
+    const settings = await readAppSettings(db);
+    set({ ...settings, hydrated: true });
   },
 }));
