@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { toIsoDate } from '@/domain/dates';
+import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
+import { useSettingsStore } from '@/stores/settings-store';
 
 import {
   useCreateAndShareBackup,
@@ -12,18 +16,34 @@ import {
   type RestoreMode,
 } from './hooks';
 
+/** A backup older than this gets the gentle "it has been a while" line. */
+const STALE_BACKUP_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
- * Backup and restore actions on Settings → Data (plan §5.13 / phase 8.3).
+ * Backup and restore actions on Settings → Data (plan §5.13 / phases 8.3–8.5).
  * Merge and replace are separate buttons with separate confirmations so the
  * destructive path is never the default. All copy comes from the resources.
  */
 export function BackupSection() {
   const { t } = useTranslation();
   const colors = useThemeColors();
+  const f = useFormatters();
+  const lastBackupAt = useSettingsStore((state) => state.lastBackupAt);
   const create = useCreateAndShareBackup();
   const pick = usePickBackupFile();
   const restore = useRestoreBackup();
   const busy = create.isPending || pick.isPending || restore.isPending;
+
+  const lastBackupTime = lastBackupAt ? new Date(lastBackupAt).getTime() : Number.NaN;
+  const lastBackupDate = Number.isFinite(lastBackupTime)
+    ? f.shortDateWithYear(toIsoDate(new Date(lastBackupTime)))
+    : null;
+  // Capture the session clock once; the 30-day warning does not need live
+  // updates while this short settings screen stays mounted.
+  const [sessionNow] = useState(() => Date.now());
+
+  const lastBackupIsOld =
+    Number.isFinite(lastBackupTime) && sessionNow - lastBackupTime > STALE_BACKUP_AGE_MS;
 
   const handleCreate = async () => {
     const result = await create.mutateAsync(t('backup.shareDialogTitle'));
@@ -97,6 +117,14 @@ export function BackupSection() {
             }}
           />
           <Text className="text-xs text-text-muted">{t('backup.createHint')}</Text>
+          <Text className="text-xs text-text-muted">
+            {lastBackupDate
+              ? t('backup.lastBackup', { date: lastBackupDate })
+              : t('backup.noBackup')}
+          </Text>
+          {lastBackupIsOld ? (
+            <Text className="text-xs font-medium text-warning">{t('backup.oldBackup')}</Text>
+          ) : null}
         </View>
       </Card>
 

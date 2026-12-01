@@ -244,6 +244,9 @@
     "createHint": "The file opens in the share sheet so you can save it or send it elsewhere.",
     "createdTitle": "Backup created",
     "createdBody": "The backup file is ready.",
+    "lastBackup": "Last backup: {{date}}",
+    "noBackup": "No backup yet.",
+    "oldBackup": "It has been a while since your last backup.",
     "restoreTitle": "Restore",
     "restoreBody": "Choose a Spendly backup file to bring data back.",
     "merge": "Merge backup",
@@ -264,6 +267,25 @@
     "restoring": "Restoring backup…",
     "failedTitle": "Restore failed",
     "shareDialogTitle": "Save Spendly backup",
+    "exportTitle": "Export CSV",
+    "exportBody": "Export the entries in this range as a spreadsheet.",
+    "export": "Export CSV",
+    "exporting": "Exporting…",
+    "exportHint": "The file opens in the share sheet so you can save or send it.",
+    "exportDialogTitle": "Save Spendly CSV",
+    "exportSuccessTitle": "Export created",
+    "exportSuccess_zero": "No entries to export.",
+    "exportSuccess_one": "Exported {{count}} entry.",
+    "exportSuccess_other": "Exported {{count}} entries.",
+    "csvHeaders": {
+      "date": "Date",
+      "kind": "Kind",
+      "amount": "Amount (EGP)",
+      "description": "Description",
+      "category": "Category",
+      "tags": "Tags",
+      "note": "Note"
+    },
     "errors": {
       "invalidFile": "This file is not a valid Spendly backup.",
       "schemaMismatch": "This backup was made with a different app version.",
@@ -271,6 +293,7 @@
       "invalidMode": "Choose how to restore this backup.",
       "unexpected": "The backup could not be restored. Your current data is unchanged.",
       "createFailed": "The backup could not be created.",
+      "exportFailed": "The CSV file could not be created.",
       "shareUnavailable": "Sharing is not available on this device.",
       "readFailed": "The backup file could not be read."
     }
