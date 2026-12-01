@@ -10,6 +10,8 @@ interface SearchFieldProps {
   label: string;
   placeholder: string;
   clearLabel: string;
+  /** Focus on mount; a pre-filtered search turns this off. Defaults to true. */
+  autoFocus?: boolean;
 }
 
 /**
@@ -24,6 +26,7 @@ export function SearchField({
   label,
   placeholder,
   clearLabel,
+  autoFocus = true,
 }: SearchFieldProps) {
   const colors = useThemeColors();
 
@@ -36,7 +39,7 @@ export function SearchField({
         placeholder={placeholder}
         placeholderTextColor={colors.textSubtle}
         accessibilityLabel={label}
-        autoFocus
+        autoFocus={autoFocus}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

@@ -29,6 +29,14 @@ function openEntry(id: number) {
   router.push({ pathname: '/entry', params: { id: String(id) } });
 }
 
+/** Open Search pre-filtered to a period and, optionally, one category (6.4). */
+function openFilteredSearch(period: DatePeriod, categoryId?: number) {
+  const params: Record<string, string> = { start: period.start, end: period.end };
+  if (categoryId !== undefined) params.categoryId = String(categoryId);
+
+  router.push({ pathname: '/search', params });
+}
+
 /**
  * Reports hosts the period views (plan §5.6–§5.9 / phases 3.3–3.8a). The switcher
  * owns which view is mounted, so only the active period's queries run. Week and
@@ -169,6 +177,8 @@ function MonthSection({
         isPending={totals.isPending}
         isError={totals.isError}
         onRetry={() => void totals.refetch()}
+        actionLabel={t('reports.filterFromHere')}
+        onPressAction={() => openFilteredSearch(month)}
       />
       <BreakdownList
         rows={breakdown.data ?? []}
@@ -176,6 +186,7 @@ function MonthSection({
         isPending={breakdown.isPending}
         isError={breakdown.isError}
         onRetry={() => void breakdown.refetch()}
+        onSelectCategory={(categoryId) => openFilteredSearch(month, categoryId)}
       />
     </>
   );

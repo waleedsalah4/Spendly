@@ -252,7 +252,10 @@
     "noData": "لا توجد مصروفات هذا الشهر",
     "noDataBody": "المصروفات التي تسجّلها ستظهر هنا مجمّعة حسب الفئة.",
     "shareValue": "النسبة {{share}}٪",
-    "totalSpent": "إجمالي المصروف"
+    "totalSpent": "إجمالي المصروف",
+    "filterFromHere": "تصفية من هنا",
+    "breakdownRowLabel": "{{category}}، {{amount}}، {{share}}٪ من الإجمالي",
+    "breakdownOpenHint": "يفتح هذه القيود في البحث."
   },
   "settings": {
     "title": "الإعدادات",

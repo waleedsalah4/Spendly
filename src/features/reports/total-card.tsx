@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { Icon } from '@/components/ui/icon';
 import { PeriodNavigator } from '@/components/ui/period-navigator';
 import { Row, StatTile } from '@/components/ui/stat-tile';
 import type { DatePeriod } from '@/domain/periods';
+import { useDirection } from '@/hooks/use-direction';
 import { useFormatters } from '@/hooks/use-formatters';
+import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 interface PeriodNavigation {
   previousLabel: string;
@@ -27,6 +30,9 @@ interface TotalCardProps {
   isPending: boolean;
   isError?: boolean;
   onRetry?: () => void;
+  /** Optional footer link, e.g. month → search pre-filtered to this period. */
+  actionLabel?: string;
+  onPressAction?: () => void;
 }
 
 /**
@@ -45,9 +51,13 @@ export function TotalCard({
   isPending,
   isError = false,
   onRetry,
+  actionLabel,
+  onPressAction,
 }: TotalCardProps) {
   const { t } = useTranslation();
   const f = useFormatters();
+  const direction = useDirection();
+  const colors = useThemeColors();
   const netMinor = incomeMinor - expenseMinor;
   const heading = title ?? t('reports.thisMonth');
   const range = `${f.shortDate(period.start)} – ${f.shortDate(period.end)}`;
@@ -101,6 +111,23 @@ export function TotalCard({
           </Row>
         </>
       )}
+
+      {actionLabel && onPressAction ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+          onPress={onPressAction}
+          className="mt-1 flex-row items-center justify-end gap-1 border-t border-border pt-3"
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text className="text-sm font-medium text-primary">{actionLabel}</Text>
+          <Icon
+            name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
+            size={16}
+            color={colors.primary}
+          />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }

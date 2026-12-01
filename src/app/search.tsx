@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, View } from 'react-native';
@@ -21,6 +21,7 @@ import { FilterSheet } from '@/features/search/components/filter-sheet';
 import { SearchField } from '@/features/search/components/search-field';
 import { SearchSummaryCard } from '@/features/search/components/search-summary-card';
 import { useSearchTransactions } from '@/features/search/hooks';
+import { parseInitialFilters } from '@/features/search/initial-filters';
 import { EntriesCard } from '@/features/today/entries-card';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
@@ -30,18 +31,27 @@ import { useSettingsStore } from '@/stores/settings-store';
 const SEARCH_DEBOUNCE_MS = 250;
 
 /**
- * Search screen (plan §5.10 / phases 6.2–6.3): a query field, a filter sheet,
+ * Search screen (plan §5.10 / phases 6.2–6.4): a query field, a filter sheet,
  * removable active-filter chips, the total over the matches, and the matching
  * entries. Text or any filter is enough to run a query; an empty criteria is
- * never sent, so opening the screen cannot scan all history (decision 58).
+ * never sent, so opening the screen cannot scan all history (decision 58). The
+ * route accepts `start`, `end`, and `categoryId` so the Reports month and
+ * category views can open it pre-filtered.
  */
 export default function SearchScreen() {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const monthStartDay = useSettingsStore((state) => state.monthStartDay);
+  const params = useLocalSearchParams<{
+    start?: string;
+    end?: string;
+    categoryId?: string;
+  }>();
 
   const [text, setText] = useState('');
-  const [filters, setFilters] = useState<SearchFilters>({});
+  const [filters, setFilters] = useState<SearchFilters>(() => parseInitialFilters(params));
+  // A "filter from here" link lands on results, so it must not raise the keyboard.
+  const [focusField] = useState(() => !hasActiveCriteria(filters));
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const expenseGroups = useCategoryGroups('expense');
@@ -74,6 +84,7 @@ export default function SearchScreen() {
               label={t('search.fieldLabel')}
               placeholder={t('search.placeholder')}
               clearLabel={t('search.clear')}
+              autoFocus={focusField}
             />
           </View>
           <Pressable

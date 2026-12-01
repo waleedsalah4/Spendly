@@ -16,6 +16,7 @@ import {
   groupsForKind,
   withKind,
 } from '@/features/search/filter-draft';
+import { parseInitialFilters } from '@/features/search/initial-filters';
 
 describe('matchesSearchText', () => {
   it('matches description text across Arabic spelling variants', () => {
@@ -230,5 +231,41 @@ describe('filter draft', () => {
     expect(map.get(1)).toBe('expense');
     expect(map.get(2)).toBe('expense');
     expect(map.get(3)).toBe('income');
+  });
+});
+
+describe('parseInitialFilters', () => {
+  it('accepts a complete ordered date range and a positive category id', () => {
+    expect(
+      parseInitialFilters({ start: '2026-12-01', end: '2026-12-31', categoryId: '7' }),
+    ).toEqual({
+      period: { start: '2026-12-01', end: '2026-12-31' },
+      categoryId: 7,
+    });
+  });
+
+  it('ignores a partial, reversed, or invalid date range', () => {
+    expect(parseInitialFilters({ start: '2026-12-01' })).toEqual({});
+    expect(parseInitialFilters({ start: '2026-12-31', end: '2026-12-01' })).toEqual({});
+    expect(parseInitialFilters({ start: '2026-02-30', end: '2026-03-01' })).toEqual({});
+  });
+
+  it('accepts only strictly positive integer category ids', () => {
+    expect(parseInitialFilters({ categoryId: '0' })).toEqual({});
+    expect(parseInitialFilters({ categoryId: '-1' })).toEqual({});
+    expect(parseInitialFilters({ categoryId: 'abc' })).toEqual({});
+    expect(parseInitialFilters({ categoryId: '1.5' })).toEqual({});
+    expect(parseInitialFilters({ categoryId: '12' })).toEqual({ categoryId: 12 });
+  });
+
+  it('takes the first value of a repeated parameter', () => {
+    expect(parseInitialFilters({ categoryId: ['4', '5'] })).toEqual({ categoryId: 4 });
+    expect(
+      parseInitialFilters({ start: ['2026-12-01', '2026-11-01'], end: '2026-12-31' }),
+    ).toEqual({ period: { start: '2026-12-01', end: '2026-12-31' } });
+  });
+
+  it('returns no filters for an empty route', () => {
+    expect(parseInitialFilters({})).toEqual({});
   });
 });

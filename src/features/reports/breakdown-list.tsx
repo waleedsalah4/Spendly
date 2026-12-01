@@ -18,6 +18,8 @@ interface BreakdownListProps {
   /** Defaults to the month copy; the custom range passes its own title. */
   emptyTitle?: string;
   emptyBody?: string;
+  /** When present, tapping a category row opens Search filtered to it. */
+  onSelectCategory?: (categoryId: number) => void;
 }
 
 /** Expense breakdown by parent category, largest first (ordering comes from SQL). */
@@ -29,6 +31,7 @@ export function BreakdownList({
   onRetry,
   emptyTitle,
   emptyBody,
+  onSelectCategory,
 }: BreakdownListProps) {
   const { t } = useTranslation();
 
@@ -49,7 +52,20 @@ export function BreakdownList({
       ) : (
         rows.map((row) => {
           const share = totalMinor > 0 ? Math.round((row.totalMinor / totalMinor) * 100) : 0;
-          return <BreakdownRow key={row.categoryId ?? 'uncategorized'} row={row} share={share} />;
+          const categoryId = row.categoryId;
+
+          return (
+            <BreakdownRow
+              key={categoryId ?? 'uncategorized'}
+              row={row}
+              share={share}
+              onPress={
+                categoryId !== null && onSelectCategory
+                  ? () => onSelectCategory(categoryId)
+                  : undefined
+              }
+            />
+          );
         })
       )}
     </Card>

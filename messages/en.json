@@ -246,7 +246,10 @@
     "noData": "No expenses this month",
     "noDataBody": "Expenses you record will be grouped by category here.",
     "shareValue": "Share {{share}}%",
-    "totalSpent": "Total spent"
+    "totalSpent": "Total spent",
+    "filterFromHere": "Filter from here",
+    "breakdownRowLabel": "{{category}}, {{amount}}, {{share}}% of total",
+    "breakdownOpenHint": "Opens these entries in search."
   },
   "settings": {
     "title": "Settings",
