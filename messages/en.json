@@ -236,6 +236,14 @@
     "about": "About",
     "version": "Version {{version}}"
   },
+  "backup": {
+    "errors": {
+      "invalidFile": "This file is not a valid Spendly backup.",
+      "schemaMismatch": "This backup was made with a different app version.",
+      "invalidData": "This backup contains data this version cannot restore.",
+      "unexpected": "The backup could not be restored. Your current data is unchanged."
+    }
+  },
   "errors": {
     "startup": "Spendly could not start. Your data is still stored on this device."
   },
