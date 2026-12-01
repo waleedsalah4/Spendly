@@ -49,4 +49,10 @@ export const queryKeys = {
     /** One archived category for the restore screen. */
     archivedDetail: (id: number) => ['categories', 'archivedDetail', id] as const,
   },
+  tags: {
+    /** Prefix for every tag read. */
+    all: ['tags'] as const,
+    /** All tags, used by the entry tag picker (and later the search filter). */
+    list: ['tags', 'list'] as const,
+  },
 } as const;

@@ -213,8 +213,28 @@ describe('readTransaction', () => {
       description: 'Freelance',
       note: 'Invoice 12',
       categoryId: 4,
+      tagIds: [],
     });
     expect(fake.calls[0]?.params).toEqual([7]);
+  });
+
+  it('includes the linked tag ids for the edit form', async () => {
+    const { fake, db } = setup(
+      {
+        id: 7,
+        kind: 'expense',
+        amount_minor: 1000,
+        date: '2026-11-18',
+        description: 'Coffee',
+        note: null,
+        category_id: null,
+      },
+      [{ tag_id: 2 }, { tag_id: 5 }],
+    );
+
+    await expect(readTransaction(db, 7)).resolves.toMatchObject({ id: 7, tagIds: [2, 5] });
+    expect(fake.calls[1]?.sql).toContain('FROM transaction_tags');
+    expect(fake.calls[1]?.params).toEqual([7]);
   });
 
   it('returns null when the entry no longer exists', async () => {

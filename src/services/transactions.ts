@@ -3,6 +3,11 @@ import { z } from 'zod';
 
 import { getCategoryKind } from '@/db/repositories/categories';
 import {
+  getExistingTagIds,
+  getTransactionTagIds,
+  replaceTransactionTags,
+} from '@/db/repositories/tags';
+import {
   countTransactions,
   deleteTransaction as deleteTransactionRow,
   getCategoryBreakdown,
@@ -15,7 +20,7 @@ import {
   type CategoryBreakdownItem,
   type DailyTotals,
   type PeriodTotals,
-  type TransactionDetail,
+  type TransactionDetail as TransactionDetailRow,
   type TransactionListItem,
 } from '@/db/repositories/transactions';
 import { isValidIsoDate } from '@/domain/dates';
@@ -27,13 +32,12 @@ import type { DatePeriod } from '@/domain/periods';
  * read-side or maintenance rule has one place to live.
  */
 
-export type {
-  CategoryBreakdownItem,
-  DailyTotals,
-  PeriodTotals,
-  TransactionDetail,
-  TransactionListItem,
-};
+export type { CategoryBreakdownItem, DailyTotals, PeriodTotals, TransactionListItem };
+
+/** One entry with its editable fields and linked tag ids, for the edit form. */
+export interface TransactionDetail extends TransactionDetailRow {
+  tagIds: number[];
+}
 
 export async function readPeriodTotals(
   db: SQLiteDatabase,
@@ -77,7 +81,10 @@ export async function readTransaction(
   const parsedId = transactionIdSchema.safeParse(id);
   if (!parsedId.success) return null;
 
-  return getTransactionById(db, parsedId.data);
+  const detail = await getTransactionById(db, parsedId.data);
+  if (!detail) return null;
+
+  return { ...detail, tagIds: await getTransactionTagIds(db, parsedId.data) };
 }
 
 export async function readCategoryBreakdown(
@@ -105,6 +112,8 @@ export const TRANSACTION_ERROR_KEYS = {
   category: 'transactions.errors.category',
   categoryNotFound: 'transactions.errors.categoryNotFound',
   categoryKindMismatch: 'transactions.errors.categoryKindMismatch',
+  tags: 'transactions.errors.tags',
+  tagNotFound: 'transactions.errors.tagNotFound',
   id: 'transactions.errors.id',
   notFound: 'transactions.errors.notFound',
   unexpected: 'transactions.errors.unexpected',
@@ -126,6 +135,7 @@ export const transactionInputSchema = z.object({
   description: z.string().optional().default(''),
   note: z.string().nullable().optional().default(null),
   categoryId: z.number().int().positive().nullable().optional().default(null),
+  tagIds: z.array(z.number().int().positive()).optional().default([]),
 });
 
 export type TransactionInput = z.infer<typeof transactionInputSchema>;
@@ -158,6 +168,8 @@ export function transactionMessageKeyFor(field: string, code: string): string {
         : TRANSACTION_ERROR_KEYS.date;
     case 'categoryId':
       return TRANSACTION_ERROR_KEYS.category;
+    case 'tagIds':
+      return TRANSACTION_ERROR_KEYS.tags;
     default:
       return TRANSACTION_ERROR_KEYS.invalid;
   }
@@ -185,7 +197,7 @@ async function validateInput(db: SQLiteDatabase, input: unknown): Promise<Valida
     return { ok: false, errors: toValidationErrors(parsed.error.issues) };
   }
 
-  const { categoryId, kind } = parsed.data;
+  const { categoryId, kind, tagIds } = parsed.data;
   if (categoryId !== null) {
     const categoryKind = await getCategoryKind(db, categoryId);
     if (categoryKind === null) {
@@ -202,7 +214,18 @@ async function validateInput(db: SQLiteDatabase, input: unknown): Promise<Valida
     }
   }
 
-  return { ok: true, data: parsed.data };
+  const uniqueTagIds = [...new Set(tagIds)];
+  if (uniqueTagIds.length > 0) {
+    const existing = await getExistingTagIds(db, uniqueTagIds);
+    if (existing.length !== uniqueTagIds.length) {
+      return {
+        ok: false,
+        errors: [{ field: 'tagIds', messageKey: TRANSACTION_ERROR_KEYS.tagNotFound }],
+      };
+    }
+  }
+
+  return { ok: true, data: { ...parsed.data, tagIds: uniqueTagIds } };
 }
 
 const transactionIdSchema = z.number().int().positive();
@@ -237,7 +260,7 @@ async function guardWrite(
   }
 }
 
-/** Validate and insert one entry. Amount, date, and category are enforced. */
+/** Validate and insert one entry. Amount, date, category, and tags are enforced. */
 export async function createTransaction(
   db: SQLiteDatabase,
   input: unknown,
@@ -246,7 +269,15 @@ export async function createTransaction(
     const validated = await validateInput(db, input);
     if (!validated.ok) return validated;
 
-    const id = await insertTransactionRow(db, validated.data, new Date().toISOString());
+    const now = new Date().toISOString();
+    let id = 0;
+    await db.withTransactionAsync(async () => {
+      id = await insertTransactionRow(db, validated.data, now);
+      if (validated.data.tagIds.length > 0) {
+        await replaceTransactionTags(db, id, validated.data.tagIds);
+      }
+    });
+
     return { ok: true, data: { id } };
   });
 }
@@ -267,12 +298,13 @@ export async function updateTransaction(
     const validated = await validateInput(db, input);
     if (!validated.ok) return validated;
 
-    const changes = await updateTransactionRow(
-      db,
-      parsedId.data,
-      validated.data,
-      new Date().toISOString(),
-    );
+    const now = new Date().toISOString();
+    let changes = 0;
+    await db.withTransactionAsync(async () => {
+      changes = await updateTransactionRow(db, parsedId.data, validated.data, now);
+      if (changes === 0) return;
+      await replaceTransactionTags(db, parsedId.data, validated.data.tagIds);
+    });
     if (changes === 0) return notFoundResult();
 
     return { ok: true, data: { id: parsedId.data } };

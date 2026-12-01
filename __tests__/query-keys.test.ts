@@ -64,8 +64,7 @@ describe('queryKeys.transactions', () => {
   });
 });
 
-describe('queryKeys.categories', () => {
-  it('shares one prefix and separates the two kinds', () => {
+describe('queryKeys.categories', () => {  it('shares one prefix and separates the two kinds', () => {
     expect(queryKeys.categories.list('expense')[0]).toBe(queryKeys.categories.all[0]);
     expect(queryKeys.categories.list('expense')).not.toEqual(queryKeys.categories.list('income'));
   });
@@ -81,5 +80,11 @@ describe('queryKeys.categories', () => {
     expect(queryKeys.categories.archivedDetail(1)).not.toEqual(
       queryKeys.categories.archivedDetail(2),
     );
+  });
+});
+
+describe('queryKeys.tags', () => {
+  it('keeps the tag list under one invalidatable prefix', () => {
+    expect(queryKeys.tags.list[0]).toBe(queryKeys.tags.all[0]);
   });
 });

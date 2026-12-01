@@ -91,6 +91,22 @@
       "unexpected": "Could not save. Please try again."
     }
   },
+  "tags": {
+    "title": "Tags",
+    "searchPlaceholder": "Search tags",
+    "clearSearch": "Clear search",
+    "emptyTitle": "No tags yet",
+    "emptyBody": "Create a tag here and it will appear in this list.",
+    "noResults": "No matches",
+    "noResultsBody": "Try a different word or create this tag.",
+    "create": "Create tag “{{name}}”",
+    "remove": "Remove tag {{name}}",
+    "errors": {
+      "name": "Enter a tag name.",
+      "nameLength": "Keep the tag name short.",
+      "unexpected": "Could not save the tag. Please try again."
+    }
+  },
   "entry": {
     "title": "New entry",
     "editTitle": "Edit entry",
@@ -124,6 +140,8 @@
       "category": "Choose a valid category.",
       "categoryNotFound": "This category no longer exists.",
       "categoryKindMismatch": "This category does not match the entry type.",
+      "tags": "Choose valid tags.",
+      "tagNotFound": "One of these tags no longer exists.",
       "id": "Invalid entry.",
       "notFound": "This entry no longer exists.",
       "unexpected": "Could not save. Please try again."

@@ -3,7 +3,17 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
@@ -15,6 +25,8 @@ import { ErrorState } from '@/components/ui/error-state';
 import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
+import { TagPicker } from '@/features/tags/components/tag-picker';
+import { TAG_ERROR_KEYS, useCreateTag, useTags } from '@/features/tags/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
 import {
   transactionInputSchema,
@@ -32,12 +44,24 @@ import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 type EntryFormValues = z.input<typeof transactionInputSchema>;
 
-const FORM_FIELDS = ['kind', 'amountMinor', 'date', 'description', 'note', 'categoryId'] as const;
+const FORM_FIELDS = [
+  'kind',
+  'amountMinor',
+  'date',
+  'description',
+  'note',
+  'categoryId',
+  'tagIds',
+] as const;
 
 type EntryFormField = (typeof FORM_FIELDS)[number];
 
 function isFormField(field: string): field is EntryFormField {
   return (FORM_FIELDS as readonly string[]).includes(field);
+}
+
+function toggleId(ids: number[], id: number): number[] {
+  return ids.includes(id) ? ids.filter((value) => value !== id) : [...ids, id];
 }
 
 function blankValues(date: string): EntryFormValues {
@@ -48,6 +72,7 @@ function blankValues(date: string): EntryFormValues {
     description: '',
     note: null,
     categoryId: null,
+    tagIds: [],
   };
 }
 
@@ -59,6 +84,7 @@ function valuesFromDetail(detail: TransactionDetail): EntryFormValues {
     description: detail.description,
     note: detail.note,
     categoryId: detail.categoryId,
+    tagIds: detail.tagIds,
   };
 }
 
@@ -84,11 +110,36 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
   const create = useCreateTransaction();
   const update = useUpdateTransaction();
   const remove = useDeleteTransaction();
+  const tags = useTags();
+  const createTag = useCreateTag();
 
   const [initialDate] = useState(() => defaultDate ?? todayIso());
   const [formError, setFormError] = useState<string | null>(null);
+  const [tagCreateError, setTagCreateError] = useState<string | null>(null);
+  const [tagSectionY, setTagSectionY] = useState(0);
   const [saved, setSaved] = useState(false);
   const prefilledId = useRef<number | null>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const tagFocused = useRef(false);
+
+  // On Android the modal form does not always resize for the keyboard, so the
+  // tag search field (the form's last field) needs a scroll once the keyboard is
+  // up. iOS keeps the ScrollView's automatic keyboard insets (decision 33).
+  const scrollToTagSection = () => {
+    if (Platform.OS !== 'android') return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, tagSectionY - Spacing.two), animated: true });
+  };
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+
+    const subscription = Keyboard.addListener('keyboardDidShow', () => {
+      if (!tagFocused.current) return;
+      scrollRef.current?.scrollTo({ y: Math.max(0, tagSectionY - Spacing.two), animated: true });
+    });
+
+    return () => subscription.remove();
+  }, [tagSectionY]);
 
   const {
     control,
@@ -205,12 +256,38 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
       description: '',
       note: null,
       categoryId: current.categoryId ?? null,
+      tagIds: [],
     });
     setSaved(false);
     setFormError(null);
+    setTagCreateError(null);
   };
 
-  const isBusy = create.isPending || update.isPending || remove.isPending;
+  // Inline tag create: the tag service owns validation and duplicate reuse; the
+  // returned id is appended to the current selection. A failed create keeps the
+  // typed name so the error can be corrected in place.
+  const handleCreateTag = async (name: string): Promise<boolean> => {
+    setTagCreateError(null);
+
+    try {
+      const result = await createTag.mutateAsync(name);
+      if (!result.ok) {
+        setTagCreateError(result.errors[0]?.messageKey ?? TAG_ERROR_KEYS.unexpected);
+        return false;
+      }
+
+      const current = getValues('tagIds') ?? [];
+      if (!current.includes(result.data.id)) {
+        setValue('tagIds', [...current, result.data.id], { shouldDirty: true });
+      }
+      return true;
+    } catch {
+      setTagCreateError(TAG_ERROR_KEYS.unexpected);
+      return false;
+    }
+  };
+
+  const isBusy = create.isPending || update.isPending || remove.isPending || createTag.isPending;
 
   if (isEditing && detail.isPending) {
     return (
@@ -270,124 +347,163 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
   const amountError = fieldError('amountMinor');
   const descriptionError = fieldError('description');
   const categoryError = fieldError('categoryId');
+  const tagFieldError = fieldError('tagIds');
 
   return (
     <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
-      <ScrollView
-        contentContainerStyle={{
-          padding: Spacing.four,
-          paddingBottom: Spacing.six,
-          gap: Spacing.four,
-        }}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-        automaticallyAdjustKeyboardInsets
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'android' ? 'padding' : undefined}
       >
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-text-muted">{t('entry.kind')}</Text>
+        <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            padding: Spacing.four,
+            paddingBottom: Spacing.six,
+            gap: Spacing.four,
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          automaticallyAdjustKeyboardInsets
+        >
+          <View className="gap-1">
+            <Text className="text-sm font-medium text-text-muted">{t('entry.kind')}</Text>
+            <Controller
+              control={control}
+              name="kind"
+              render={({ field }) => (
+                <Segmented
+                  options={[
+                    { value: 'expense', label: t('entry.kindExpense') },
+                    { value: 'income', label: t('entry.kindIncome') },
+                  ]}
+                  value={field.value}
+                  onChange={(next) => {
+                    field.onChange(next);
+                    setValue('categoryId', null);
+                    clearErrors('categoryId');
+                  }}
+                />
+              )}
+            />
+          </View>
+
           <Controller
             control={control}
-            name="kind"
+            name="amountMinor"
             render={({ field }) => (
-              <Segmented
-                options={[
-                  { value: 'expense', label: t('entry.kindExpense') },
-                  { value: 'income', label: t('entry.kindIncome') },
-                ]}
+              <AmountInput
+                value={field.value > 0 ? field.value : null}
+                onChange={(value) => field.onChange(value ?? 0)}
+                label={t('entry.amount')}
+                error={amountError}
+                autoFocus={!isEditing}
+              />
+            )}
+          />
+
+          <View className="gap-1">
+            <Text className="text-sm font-medium text-text-muted">{t('entry.description')}</Text>
+            <Controller
+              control={control}
+              name="description"
+              render={({ field }) => (
+                <TextInput
+                  value={field.value ?? ''}
+                  onChangeText={field.onChange}
+                  placeholder={t('entry.descriptionPlaceholder')}
+                  placeholderTextColor={colors.textSubtle}
+                  accessibilityLabel={t('entry.description')}
+                  returnKeyType="done"
+                  className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"
+                />
+              )}
+            />
+            {descriptionError ? (
+              <Text className="text-xs text-danger">{descriptionError}</Text>
+            ) : null}
+          </View>
+
+          <Controller
+            control={control}
+            name="date"
+            render={({ field }) => (
+              <DateField
                 value={field.value}
-                onChange={(next) => {
-                  field.onChange(next);
-                  setValue('categoryId', null);
-                  clearErrors('categoryId');
-                }}
+                onChange={field.onChange}
+                label={t('entry.date')}
+                error={fieldError('date')}
               />
             )}
           />
-        </View>
 
-        <Controller
-          control={control}
-          name="amountMinor"
-          render={({ field }) => (
-            <AmountInput
-              value={field.value > 0 ? field.value : null}
-              onChange={(value) => field.onChange(value ?? 0)}
-              label={t('entry.amount')}
-              error={amountError}
-              autoFocus={!isEditing}
+          <View className="gap-1">
+            <Controller
+              control={control}
+              name="categoryId"
+              render={({ field }) => (
+                <CategoryPicker
+                  groups={categoryGroups.data ?? []}
+                  selectedId={field.value ?? null}
+                  onSelect={field.onChange}
+                  kind={kind}
+                  allowCreate
+                  isPending={categoryGroups.isPending}
+                  isError={categoryGroups.isError}
+                  onRetry={() => void categoryGroups.refetch()}
+                />
+              )}
             />
-          )}
-        />
+            {categoryError ? <Text className="text-xs text-danger">{categoryError}</Text> : null}
+          </View>
 
-        <View className="gap-1">
-          <Text className="text-sm font-medium text-text-muted">{t('entry.description')}</Text>
-          <Controller
-            control={control}
-            name="description"
-            render={({ field }) => (
-              <TextInput
-                value={field.value ?? ''}
-                onChangeText={field.onChange}
-                placeholder={t('entry.descriptionPlaceholder')}
-                placeholderTextColor={colors.textSubtle}
-                accessibilityLabel={t('entry.description')}
-                returnKeyType="done"
-                className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"
-              />
-            )}
-          />
-          {descriptionError ? (
-            <Text className="text-xs text-danger">{descriptionError}</Text>
+          <View onLayout={(event) => setTagSectionY(event.nativeEvent.layout.y)} className="gap-1">
+            <Controller
+              control={control}
+              name="tagIds"
+              render={({ field }) => (
+                <TagPicker
+                  tags={tags.data ?? []}
+                  selectedIds={field.value ?? []}
+                  onToggle={(id) => field.onChange(toggleId(field.value ?? [], id))}
+                  onCreate={handleCreateTag}
+                  isCreating={createTag.isPending}
+                  isPending={tags.isPending}
+                  isError={tags.isError}
+                  onRetry={() => void tags.refetch()}
+                  allowCreate
+                  onFocus={() => {
+                    tagFocused.current = true;
+                    scrollToTagSection();
+                  }}
+                  onBlur={() => {
+                    tagFocused.current = false;
+                  }}
+                  onQueryChange={() => setTagCreateError(null)}
+                  error={tagCreateError ? t(tagCreateError) : tagFieldError}
+                />
+              )}
+            />
+          </View>
+
+          {formError ? (
+            <Text className="text-center text-sm text-danger">{t(formError)}</Text>
           ) : null}
-        </View>
 
-        <Controller
-          control={control}
-          name="date"
-          render={({ field }) => (
-            <DateField
-              value={field.value}
-              onChange={field.onChange}
-              label={t('entry.date')}
-              error={fieldError('date')}
+          <Button label={t('common.save')} icon="check" onPress={onSubmit} disabled={isBusy} />
+
+          {isEditing ? (
+            <Button
+              label={t('entry.delete')}
+              variant="danger"
+              icon="trash-can-outline"
+              onPress={confirmDelete}
+              disabled={isBusy}
             />
-          )}
-        />
-
-        <View className="gap-1">
-          <Controller
-            control={control}
-            name="categoryId"
-            render={({ field }) => (
-              <CategoryPicker
-                groups={categoryGroups.data ?? []}
-                selectedId={field.value ?? null}
-                onSelect={field.onChange}
-                kind={kind}
-                allowCreate
-                isPending={categoryGroups.isPending}
-                isError={categoryGroups.isError}
-                onRetry={() => void categoryGroups.refetch()}
-              />
-            )}
-          />
-          {categoryError ? <Text className="text-xs text-danger">{categoryError}</Text> : null}
-        </View>
-
-        {formError ? <Text className="text-center text-sm text-danger">{t(formError)}</Text> : null}
-
-        <Button label={t('common.save')} icon="check" onPress={onSubmit} disabled={isBusy} />
-
-        {isEditing ? (
-          <Button
-            label={t('entry.delete')}
-            variant="danger"
-            icon="trash-can-outline"
-            onPress={confirmDelete}
-            disabled={isBusy}
-          />
-        ) : null}
-      </ScrollView>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
