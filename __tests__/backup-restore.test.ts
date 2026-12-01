@@ -10,7 +10,7 @@ import {
   type BackupTableName,
   type BackupTables,
 } from '@/domain/backup';
-import { restoreBackup } from '@/services/backup';
+import { restoreBackup, type RestoreMode } from '@/services/backup';
 
 interface TableInfoRow {
   cid: number;
@@ -181,7 +181,8 @@ class FakeDatabase {
       return { changes: 1 };
     }
 
-    const inserted = /^INSERT INTO (\w+) \(([^)]+)\) VALUES \(([^)]+)\)$/.exec(sql);
+    const inserted =
+      /^INSERT INTO (\w+) \(([^)]+)\) VALUES \(([^)]+)\)( ON CONFLICT DO NOTHING)?$/.exec(sql);
     if (!inserted) throw new Error(`Unexpected write: ${sql}`);
 
     const table = inserted[1] as BackupTableName;
@@ -192,6 +193,17 @@ class FakeDatabase {
     const row = Object.fromEntries(
       columns.map((column, index) => [column, values[index]]),
     ) as BackupRow;
+
+    if (inserted[4]) {
+      const primaryKeys = TABLE_COLUMNS[table]
+        .filter((column) => column.primaryKey)
+        .map((column) => column.name);
+      const exists = this.tables[table].some((existing) =>
+        primaryKeys.every((column) => existing[column] === row[column]),
+      );
+      if (exists) return { changes: 0 };
+    }
+
     this.tables[table].push(row);
     return { changes: 1 };
   }
@@ -239,11 +251,13 @@ describe('restoreBackup', () => {
         transactions: [TRANSACTION],
         settings: [SETTING],
       }),
+      'replace',
     );
 
     expect(result).toEqual({
       ok: true,
       data: {
+        mode: 'replace',
         counts: {
           categories: 1,
           recurring_rules: 0,
@@ -276,7 +290,7 @@ describe('restoreBackup', () => {
     async (version) => {
       const fake = new FakeDatabase(initialTables());
 
-      const result = await restoreBackup(asDatabase(fake), documentWith({}, version));
+      const result = await restoreBackup(asDatabase(fake), documentWith({}, version), 'replace');
 
       expect(result).toEqual({
         ok: false,
@@ -290,21 +304,25 @@ describe('restoreBackup', () => {
     const fake = new FakeDatabase(initialTables());
     const db = asDatabase(fake);
 
-    await expect(restoreBackup(db, 'not json')).resolves.toEqual({
+    await expect(restoreBackup(db, 'not json', 'replace')).resolves.toEqual({
       ok: false,
       errors: [{ field: 'file', messageKey: 'backup.errors.invalidFile' }],
     });
     expect(fake.calls).toEqual([]);
 
     await expect(
-      restoreBackup(db, documentWith({ transactions: [{ ...TRANSACTION, amount_minor: '3500' }] })),
+      restoreBackup(
+        db,
+        documentWith({ transactions: [{ ...TRANSACTION, amount_minor: '3500' }] }),
+        'replace',
+      ),
     ).resolves.toEqual({
       ok: false,
       errors: [{ field: 'file', messageKey: 'backup.errors.invalidData' }],
     });
 
     await expect(
-      restoreBackup(db, documentWith({ transactions: [{ ...TRANSACTION, extra: 1 }] })),
+      restoreBackup(db, documentWith({ transactions: [{ ...TRANSACTION, extra: 1 }] }), 'replace'),
     ).resolves.toEqual({
       ok: false,
       errors: [{ field: 'file', messageKey: 'backup.errors.invalidData' }],
@@ -313,14 +331,14 @@ describe('restoreBackup', () => {
     const missingColumn: BackupRow = { ...TRANSACTION };
     delete missingColumn.note;
     await expect(
-      restoreBackup(db, documentWith({ transactions: [missingColumn] })),
+      restoreBackup(db, documentWith({ transactions: [missingColumn] }), 'replace'),
     ).resolves.toEqual({
       ok: false,
       errors: [{ field: 'file', messageKey: 'backup.errors.invalidData' }],
     });
 
     await expect(
-      restoreBackup(db, documentWith({ categories: [{ ...CATEGORY, name: null }] })),
+      restoreBackup(db, documentWith({ categories: [{ ...CATEGORY, name: null }] }), 'replace'),
     ).resolves.toEqual({
       ok: false,
       errors: [{ field: 'file', messageKey: 'backup.errors.invalidData' }],
@@ -337,6 +355,7 @@ describe('restoreBackup', () => {
     const result = await restoreBackup(
       asDatabase(fake),
       documentWith({ categories: [CATEGORY], transactions: [TRANSACTION] }),
+      'replace',
     );
 
     expect(result).toEqual({
@@ -344,5 +363,87 @@ describe('restoreBackup', () => {
       errors: [{ field: 'file', messageKey: 'backup.errors.unexpected' }],
     });
     expect(fake.tables).toEqual(initial);
+  });
+
+  it('merges missing rows, keeps current rows, and reports added/skipped counts', async () => {
+    const fake = new FakeDatabase(initialTables());
+
+    const result = await restoreBackup(
+      asDatabase(fake),
+      documentWith({
+        categories: [CATEGORY, { ...CATEGORY, id: 99, name: 'Backup category' }],
+        transactions: [TRANSACTION, { ...TRANSACTION, id: 99, description: 'Backup version' }],
+        settings: [SETTING, { key: 'monthStartDay', value: '25' }],
+      }),
+      'merge',
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        mode: 'merge',
+        counts: {
+          added: {
+            categories: 1,
+            recurring_rules: 0,
+            transactions: 1,
+            tags: 0,
+            transaction_tags: 0,
+            budgets: 0,
+            settings: 1,
+          },
+          skipped: {
+            categories: 1,
+            recurring_rules: 0,
+            transactions: 1,
+            tags: 0,
+            transaction_tags: 0,
+            budgets: 0,
+            settings: 1,
+          },
+        },
+      },
+    });
+
+    expect(fake.tables.categories).toHaveLength(2);
+    expect(fake.tables.categories.find((row) => row.id === 99)?.name).toBe('Old category');
+    expect(fake.tables.categories.find((row) => row.id === 4)).toEqual(CATEGORY);
+    expect(fake.tables.transactions).toHaveLength(2);
+    expect(fake.tables.transactions.find((row) => row.id === 99)?.description).toBe('Old entry');
+    expect(fake.tables.transactions.find((row) => row.id === 19)).toEqual(TRANSACTION);
+    expect(fake.tables.settings.find((row) => row.key === 'weekStartDay')?.value).toBe('0');
+    expect(fake.tables.settings.find((row) => row.key === 'monthStartDay')?.value).toBe('25');
+    expect(fake.calls.some((sql) => sql.startsWith('DELETE FROM'))).toBe(false);
+    expect(fake.calls.some((sql) => sql.includes('ON CONFLICT DO NOTHING'))).toBe(true);
+  });
+
+  it('rolls back a merge and leaves current data untouched when an insert fails', async () => {
+    const initial = initialTables();
+    const fake = new FakeDatabase(initial, 'transactions');
+
+    const result = await restoreBackup(
+      asDatabase(fake),
+      documentWith({ categories: [CATEGORY], transactions: [TRANSACTION] }),
+      'merge',
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ field: 'file', messageKey: 'backup.errors.unexpected' }],
+    });
+    expect(fake.tables).toEqual(initial);
+  });
+
+  it('rejects an unknown mode before touching the database', async () => {
+    const fake = new FakeDatabase(initialTables());
+    const mode = 'archive' as unknown as RestoreMode;
+
+    const result = await restoreBackup(asDatabase(fake), documentWith({}), mode);
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ field: 'file', messageKey: 'backup.errors.invalidMode' }],
+    });
+    expect(fake.calls).toEqual([]);
   });
 });

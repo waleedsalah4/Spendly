@@ -8,6 +8,7 @@ import {
 } from '@/domain/backup';
 import type {
   BackupColumnSpec,
+  BackupMergeCounts,
   BackupTableCounts,
   BackupTableSpecs,
 } from '@/domain/backup-restore';
@@ -99,6 +100,17 @@ export async function readTableColumnSpecs(db: SQLiteDatabase): Promise<BackupTa
   return specs;
 }
 
+function buildInsertSql(
+  table: BackupTableName,
+  columns: BackupColumnSpec[],
+  skipConflicts: boolean,
+): string {
+  const columnList = columns.map((column) => column.name).join(', ');
+  const placeholders = columns.map(() => '?').join(', ');
+  const conflictClause = skipConflicts ? ' ON CONFLICT DO NOTHING' : '';
+  return `INSERT INTO ${table} (${columnList}) VALUES (${placeholders})${conflictClause}`;
+}
+
 /**
  * Replace every table with the backup rows in one transaction. Foreign keys are
  * deferred until commit so parent/child order inside a table cannot reject a
@@ -120,9 +132,7 @@ export async function replaceAllBackupTables(
 
     for (const table of BACKUP_TABLES) {
       const columns = specs[table];
-      const columnList = columns.map((column) => column.name).join(', ');
-      const placeholders = columns.map(() => '?').join(', ');
-      const sql = `INSERT INTO ${table} (${columnList}) VALUES (${placeholders})`;
+      const sql = buildInsertSql(table, columns, false);
 
       for (const row of tables[table]) {
         await db.runAsync(
@@ -136,4 +146,42 @@ export async function replaceAllBackupTables(
   });
 
   return counts;
+}
+
+/**
+ * Add backup rows without removing or overwriting current rows. Rows whose
+ * primary key already exists are skipped, so current data wins on every
+ * conflict. `ON CONFLICT DO NOTHING` also skips a duplicate tag name; remapping
+ * tag ids for that case waits for tags to ship in milestone 6.
+ */
+export async function mergeBackupTables(
+  db: SQLiteDatabase,
+  tables: BackupTables,
+  specs: BackupTableSpecs,
+): Promise<BackupMergeCounts> {
+  const added = {} as BackupTableCounts;
+  const skipped = {} as BackupTableCounts;
+
+  await db.withTransactionAsync(async () => {
+    await db.execAsync('PRAGMA defer_foreign_keys = ON');
+
+    for (const table of BACKUP_TABLES) {
+      const columns = specs[table];
+      const sql = buildInsertSql(table, columns, true);
+      let inserted = 0;
+
+      for (const row of tables[table]) {
+        const result = await db.runAsync(
+          sql,
+          columns.map((column) => row[column.name]),
+        );
+        inserted += result.changes;
+      }
+
+      added[table] = inserted;
+      skipped[table] = tables[table].length - inserted;
+    }
+  });
+
+  return { added, skipped };
 }

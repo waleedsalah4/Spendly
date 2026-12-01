@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { SCHEMA_VERSION } from '@/db/migrations';
 import {
+  mergeBackupTables,
   readBackupTables,
   readTableColumnSpecs,
   replaceAllBackupTables,
@@ -12,18 +13,24 @@ import {
   serializeBackupDocument,
   type BackupDocument,
 } from '@/domain/backup';
-import { validateBackupTables, type BackupTableCounts } from '@/domain/backup-restore';
+import {
+  validateBackupTables,
+  type BackupMergeCounts,
+  type BackupTableCounts,
+} from '@/domain/backup-restore';
 
 /**
- * Data-safety use cases (plan §5.13 / milestones 8.1–8.2).
+ * Data-safety use cases (plan §5.13 / milestones 8.1–8.2b).
  *
  * Backup composes one consistent read of every table plus the schema version.
- * Restore validates the file and replaces every table in one transaction, so a
- * rejected or failed restore leaves the current data untouched. File handling
- * and the confirmation UI are 8.3.
+ * Restore validates the file, then either replaces every table or merges only
+ * missing rows, both in one transaction so a rejected or failed restore leaves
+ * the current data untouched. File handling and the confirmation UI are 8.3.
  */
 
-export type { BackupDocument, BackupTableCounts };
+export type { BackupDocument, BackupMergeCounts, BackupTableCounts };
+
+export type RestoreMode = 'replace' | 'merge';
 
 export interface BackupPayload {
   document: BackupDocument;
@@ -58,6 +65,7 @@ export const BACKUP_ERROR_KEYS = {
   invalidFile: 'backup.errors.invalidFile',
   schemaMismatch: 'backup.errors.schemaMismatch',
   invalidData: 'backup.errors.invalidData',
+  invalidMode: 'backup.errors.invalidMode',
   unexpected: 'backup.errors.unexpected',
 } as const;
 
@@ -67,25 +75,37 @@ export interface BackupError {
 }
 
 export type BackupRestoreResult =
-  { ok: true; data: { counts: BackupTableCounts } } | { ok: false; errors: BackupError[] };
+  | { ok: true; data: { mode: 'replace'; counts: BackupTableCounts } }
+  | { ok: true; data: { mode: 'merge'; counts: BackupMergeCounts } }
+  | { ok: false; errors: BackupError[] };
 
 function restoreFailure(messageKey: string): BackupRestoreResult {
   return { ok: false, errors: [{ field: 'file', messageKey }] };
 }
 
 /**
- * Validate a serialized backup and replace the whole local dataset with it.
+ * Validate a serialized backup and restore it.
  *
- * The schema version must match this build exactly; older backups would need a
- * migration path and newer ones may contain columns this build does not know.
- * Row validation runs before the transaction, and the replace itself is one
+ * `replace` erases every table and uses the backup only. `merge` keeps the
+ * current rows and adds backup rows whose primary key is missing, returning
+ * added/skipped counts; it never deletes. The schema version must match this
+ * build exactly; older backups would need a migration path and newer ones may
+ * contain columns this build does not know.
+ *
+ * Row validation runs before the transaction, and each mode runs in one
  * transaction, so invalid data or a failed insert cannot partially overwrite
- * the current dataset.
+ * the current dataset. The mode is required so no caller accidentally gets the
+ * destructive behavior by default.
  */
 export async function restoreBackup(
   db: SQLiteDatabase,
   json: unknown,
+  mode: RestoreMode,
 ): Promise<BackupRestoreResult> {
+  if (mode !== 'replace' && mode !== 'merge') {
+    return restoreFailure(BACKUP_ERROR_KEYS.invalidMode);
+  }
+
   if (typeof json !== 'string' || json.trim() === '') {
     return restoreFailure(BACKUP_ERROR_KEYS.invalidFile);
   }
@@ -101,8 +121,13 @@ export async function restoreBackup(
     const validation = validateBackupTables(document.tables, specs);
     if (!validation.ok) return restoreFailure(BACKUP_ERROR_KEYS.invalidData);
 
+    if (mode === 'merge') {
+      const counts = await mergeBackupTables(db, document.tables, specs);
+      return { ok: true, data: { mode: 'merge', counts } };
+    }
+
     const counts = await replaceAllBackupTables(db, document.tables, specs);
-    return { ok: true, data: { counts } };
+    return { ok: true, data: { mode: 'replace', counts } };
   } catch {
     return restoreFailure(BACKUP_ERROR_KEYS.unexpected);
   }

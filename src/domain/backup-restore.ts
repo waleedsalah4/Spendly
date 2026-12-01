@@ -21,6 +21,12 @@ export type BackupTableSpecs = Record<BackupTableName, BackupColumnSpec[]>;
 
 export type BackupTableCounts = Record<BackupTableName, number>;
 
+/** Per-table outcome of a merge: rows inserted vs rows already present by key. */
+export interface BackupMergeCounts {
+  added: BackupTableCounts;
+  skipped: BackupTableCounts;
+}
+
 export interface BackupDataIssue {
   table: BackupTableName;
   /** Zero-based row index inside the table. */
