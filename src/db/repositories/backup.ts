@@ -54,6 +54,11 @@ interface TableInfoRow {
   pk: number;
 }
 
+interface TagRow {
+  id: number;
+  name: string;
+}
+
 /**
  * Read every table inside one transaction so a concurrent write cannot leave
  * the document half-updated (for example tags without their transactions).
@@ -112,6 +117,73 @@ function buildInsertSql(
 }
 
 /**
+ * Tags are matched by name because `tags.name` is unique while ids are only
+ * local row numbers. A backup tag whose name already exists reuses the current
+ * id; a new name reuses the backup id when it is free, or gets a fresh id when
+ * the backup id is taken by a different tag. The returned map rewrites the
+ * `transaction_tags.tag_id` values.
+ */
+async function mergeTagRows(
+  db: SQLiteDatabase,
+  rows: BackupRow[],
+): Promise<{ added: number; skipped: number; tagIdMap: Map<number, number> }> {
+  const current = await db.getAllAsync<TagRow>('SELECT id, name FROM tags');
+  const idByName = new Map(current.map((row) => [row.name, row.id]));
+  const usedIds = new Set(current.map((row) => row.id));
+  const tagIdMap = new Map<number, number>();
+  let added = 0;
+  let skipped = 0;
+
+  for (const row of rows) {
+    const backupId = row.id as number;
+    const name = row.name as string;
+    const existingId = idByName.get(name);
+
+    if (existingId !== undefined) {
+      tagIdMap.set(backupId, existingId);
+      skipped += 1;
+      continue;
+    }
+
+    let targetId = backupId;
+    if (usedIds.has(targetId)) {
+      targetId = Math.max(0, ...Array.from(usedIds)) + 1;
+    }
+
+    await db.runAsync('INSERT INTO tags (id, name) VALUES (?, ?)', [targetId, name]);
+    tagIdMap.set(backupId, targetId);
+    idByName.set(name, targetId);
+    usedIds.add(targetId);
+    added += 1;
+  }
+
+  return { added, skipped, tagIdMap };
+}
+
+async function mergeTransactionTagRows(
+  db: SQLiteDatabase,
+  rows: BackupRow[],
+  tagIdMap: Map<number, number>,
+): Promise<{ added: number; skipped: number }> {
+  let added = 0;
+
+  for (const row of rows) {
+    const tagId = tagIdMap.get(row.tag_id as number);
+    if (tagId === undefined) {
+      throw new Error('Backup tag link references a missing tag.');
+    }
+
+    const result = await db.runAsync(
+      'INSERT INTO transaction_tags (transaction_id, tag_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+      [row.transaction_id, tagId],
+    );
+    added += result.changes;
+  }
+
+  return { added, skipped: rows.length - added };
+}
+
+/**
  * Replace every table with the backup rows in one transaction. Foreign keys are
  * deferred until commit so parent/child order inside a table cannot reject a
  * valid backup; any failure rolls the whole restore back (plan §5.13).
@@ -151,8 +223,8 @@ export async function replaceAllBackupTables(
 /**
  * Add backup rows without removing or overwriting current rows. Rows whose
  * primary key already exists are skipped, so current data wins on every
- * conflict. `ON CONFLICT DO NOTHING` also skips a duplicate tag name; remapping
- * tag ids for that case waits for tags to ship in milestone 6.
+ * conflict. Tags are matched by name (see `mergeTagRows`) and their join rows
+ * are remapped, so a backup tag can reuse a current tag with a different id.
  */
 export async function mergeBackupTables(
   db: SQLiteDatabase,
@@ -161,11 +233,31 @@ export async function mergeBackupTables(
 ): Promise<BackupMergeCounts> {
   const added = {} as BackupTableCounts;
   const skipped = {} as BackupTableCounts;
+  for (const table of BACKUP_TABLES) {
+    added[table] = 0;
+    skipped[table] = 0;
+  }
 
   await db.withTransactionAsync(async () => {
     await db.execAsync('PRAGMA defer_foreign_keys = ON');
+    let tagIdMap = new Map<number, number>();
 
     for (const table of BACKUP_TABLES) {
+      if (table === 'tags') {
+        const result = await mergeTagRows(db, tables.tags);
+        added.tags = result.added;
+        skipped.tags = result.skipped;
+        tagIdMap = result.tagIdMap;
+        continue;
+      }
+
+      if (table === 'transaction_tags') {
+        const result = await mergeTransactionTagRows(db, tables.transaction_tags, tagIdMap);
+        added.transaction_tags = result.added;
+        skipped.transaction_tags = result.skipped;
+        continue;
+      }
+
       const columns = specs[table];
       const sql = buildInsertSql(table, columns, true);
       let inserted = 0;

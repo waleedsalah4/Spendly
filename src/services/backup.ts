@@ -121,6 +121,16 @@ export async function restoreBackup(
     const validation = validateBackupTables(document.tables, specs);
     if (!validation.ok) return restoreFailure(BACKUP_ERROR_KEYS.invalidData);
 
+    // Merge remaps tag ids by name, so every join row must reference a tag and
+    // an entry that exist in the backup itself. A hand-edited file with a
+    // dangling link is rejected before the transaction starts.
+    const tagIds = new Set(document.tables.tags.map((row) => row.id));
+    const transactionIds = new Set(document.tables.transactions.map((row) => row.id));
+    const tagLinksAreValid = document.tables.transaction_tags.every(
+      (row) => tagIds.has(row.tag_id) && transactionIds.has(row.transaction_id),
+    );
+    if (!tagLinksAreValid) return restoreFailure(BACKUP_ERROR_KEYS.invalidData);
+
     if (mode === 'merge') {
       const counts = await mergeBackupTables(db, document.tables, specs);
       return { ok: true, data: { mode: 'merge', counts } };

@@ -164,8 +164,11 @@ class FakeDatabase {
   async getAllAsync(sql: string): Promise<unknown[]> {
     this.calls.push(sql);
     const table = /^PRAGMA table_info\((\w+)\)$/.exec(sql)?.[1] as BackupTableName | undefined;
-    if (!table) throw new Error(`Unexpected read: ${sql}`);
-    return TABLE_INFO[table];
+    if (table) return TABLE_INFO[table];
+    if (sql === 'SELECT id, name FROM tags') {
+      return this.tables.tags.map((row) => ({ id: row.id, name: row.name }));
+    }
+    throw new Error(`Unexpected read: ${sql}`);
   }
 
   async execAsync(sql: string): Promise<void> {
@@ -415,6 +418,95 @@ describe('restoreBackup', () => {
     expect(fake.tables.settings.find((row) => row.key === 'monthStartDay')?.value).toBe('25');
     expect(fake.calls.some((sql) => sql.startsWith('DELETE FROM'))).toBe(false);
     expect(fake.calls.some((sql) => sql.includes('ON CONFLICT DO NOTHING'))).toBe(true);
+  });
+
+  it('remaps tag ids by name and avoids id collisions during merge', async () => {
+    const initial = initialTables();
+    initial.tags = [
+      { id: 5, name: 'work' },
+      { id: 8, name: 'personal' },
+    ];
+    initial.transaction_tags = [{ transaction_id: 99, tag_id: 5 }];
+    const fake = new FakeDatabase(initial);
+
+    const result = await restoreBackup(
+      asDatabase(fake),
+      documentWith({
+        transactions: [TRANSACTION],
+        tags: [
+          { id: 3, name: 'work' },
+          { id: 8, name: 'travel' },
+          { id: 7, name: 'new' },
+        ],
+        transaction_tags: [
+          { transaction_id: 19, tag_id: 3 },
+          { transaction_id: 19, tag_id: 8 },
+          { transaction_id: 19, tag_id: 7 },
+        ],
+      }),
+      'merge',
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        mode: 'merge',
+        counts: {
+          added: {
+            categories: 0,
+            recurring_rules: 0,
+            transactions: 1,
+            tags: 2,
+            transaction_tags: 3,
+            budgets: 0,
+            settings: 0,
+          },
+          skipped: {
+            categories: 0,
+            recurring_rules: 0,
+            transactions: 0,
+            tags: 1,
+            transaction_tags: 0,
+            budgets: 0,
+            settings: 0,
+          },
+        },
+      },
+    });
+
+    expect(fake.tables.tags).toEqual([
+      { id: 5, name: 'work' },
+      { id: 8, name: 'personal' },
+      { id: 9, name: 'travel' },
+      { id: 7, name: 'new' },
+    ]);
+    expect(fake.tables.transaction_tags).toEqual([
+      { transaction_id: 99, tag_id: 5 },
+      { transaction_id: 19, tag_id: 5 },
+      { transaction_id: 19, tag_id: 9 },
+      { transaction_id: 19, tag_id: 7 },
+    ]);
+    expect(fake.calls.some((sql) => sql.startsWith('DELETE FROM'))).toBe(false);
+  });
+
+  it('rejects a tag link that points outside the backup', async () => {
+    const fake = new FakeDatabase(initialTables());
+
+    const result = await restoreBackup(
+      asDatabase(fake),
+      documentWith({
+        transactions: [TRANSACTION],
+        transaction_tags: [{ transaction_id: 19, tag_id: 999 }],
+      }),
+      'merge',
+    );
+
+    expect(result).toEqual({
+      ok: false,
+      errors: [{ field: 'file', messageKey: 'backup.errors.invalidData' }],
+    });
+    expect(fake.tables).toEqual(initialTables());
+    expect(fake.calls.some((sql) => sql.startsWith('INSERT'))).toBe(false);
   });
 
   it('rolls back a merge and leaves current data untouched when an insert fails', async () => {
