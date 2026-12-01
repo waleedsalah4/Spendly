@@ -13,9 +13,11 @@ import { matchesSearch } from './text';
 
 export type SearchEntryKind = 'expense' | 'income';
 
-export interface SearchCriteria {
-  /** Free text over description, note, and tag names. Arabic-aware. */
-  text?: string;
+/**
+ * The structural filters of a search, split from the text query so a filter
+ * sheet can draft them without touching the query field (phase 6.3).
+ */
+export interface SearchFilters {
   kind?: SearchEntryKind;
   /** Parent or child category id; a parent also matches its subcategories. */
   categoryId?: number;
@@ -26,10 +28,69 @@ export interface SearchCriteria {
   maxAmountMinor?: number;
 }
 
+export interface SearchCriteria extends SearchFilters {
+  /** Free text over description, note, and tag names. Arabic-aware. */
+  text?: string;
+}
+
+/** The filter dimensions a chip can clear. */
+export type SearchFilterKey = 'kind' | 'category' | 'period' | 'amount';
+
+export type AmountRangeFilter = Pick<SearchFilters, 'minAmountMinor' | 'maxAmountMinor'>;
+
 export interface SearchTotals {
   expenseMinor: number;
   incomeMinor: number;
   count: number;
+}
+
+/**
+ * True when the criteria would narrow the data at all. The search screen uses
+ * this to decide whether to query: an empty criteria is valid for the service
+ * (it means "everything") but opening a screen must not scan the whole history
+ * (decision 58 / 59).
+ */
+export function hasActiveCriteria(criteria: SearchCriteria): boolean {
+  return (
+    (criteria.text?.trim().length ?? 0) > 0 ||
+    criteria.kind !== undefined ||
+    criteria.categoryId !== undefined ||
+    criteria.period !== undefined ||
+    criteria.minAmountMinor !== undefined ||
+    criteria.maxAmountMinor !== undefined
+  );
+}
+
+/** Remove one filter dimension, leaving the text query and the others intact. */
+export function clearSearchFilter(filters: SearchFilters, key: SearchFilterKey): SearchFilters {
+  switch (key) {
+    case 'kind':
+      return { ...filters, kind: undefined };
+    case 'category':
+      return { ...filters, categoryId: undefined };
+    case 'period':
+      return { ...filters, period: undefined };
+    case 'amount':
+      return { ...filters, minAmountMinor: undefined, maxAmountMinor: undefined };
+  }
+}
+
+/**
+ * Order an entered amount range so an inverted pair (a minimum above the
+ * maximum) still filters instead of silently matching nothing.
+ */
+export function normalizeAmountRange(range: AmountRangeFilter): AmountRangeFilter {
+  const { minAmountMinor, maxAmountMinor } = range;
+
+  if (
+    minAmountMinor !== undefined &&
+    maxAmountMinor !== undefined &&
+    minAmountMinor > maxAmountMinor
+  ) {
+    return { minAmountMinor: maxAmountMinor, maxAmountMinor: minAmountMinor };
+  }
+
+  return range;
 }
 
 /**

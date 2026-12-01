@@ -20,6 +20,8 @@ interface CategoryPickerProps {
   kind: CategoryKind;
   /** Show the inline create action. Defaults to false (read-only picker). */
   allowCreate?: boolean;
+  /** Label of the null option; filters pass "All categories". */
+  nullLabel?: string;
   /** True while the category query is still loading. */
   isPending?: boolean;
   /** True when the category read failed; shows a retry block instead of an empty list. */
@@ -41,6 +43,7 @@ export function CategoryPicker({
   onSelect,
   kind,
   allowCreate = false,
+  nullLabel,
   isPending = false,
   isError = false,
   onRetry,
@@ -126,7 +129,7 @@ export function CategoryPicker({
               ) : null}
 
               <CategoryOption
-                label={t('common.uncategorized')}
+                label={nullLabel ?? t('common.uncategorized')}
                 color={colors.textSubtle}
                 selected={selectedId === null}
                 onPress={() => onSelect(null)}
