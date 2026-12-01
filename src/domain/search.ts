@@ -26,6 +26,8 @@ export interface SearchFilters {
   /** Inclusive amount bounds in piastres. */
   minAmountMinor?: number;
   maxAmountMinor?: number;
+  /** Entries carrying any of these tags (OR). */
+  tagIds?: number[];
 }
 
 export interface SearchCriteria extends SearchFilters {
@@ -34,7 +36,7 @@ export interface SearchCriteria extends SearchFilters {
 }
 
 /** The filter dimensions a chip can clear. */
-export type SearchFilterKey = 'kind' | 'category' | 'period' | 'amount';
+export type SearchFilterKey = 'kind' | 'category' | 'period' | 'amount' | 'tags';
 
 export type AmountRangeFilter = Pick<SearchFilters, 'minAmountMinor' | 'maxAmountMinor'>;
 
@@ -57,7 +59,8 @@ export function hasActiveCriteria(criteria: SearchCriteria): boolean {
     criteria.categoryId !== undefined ||
     criteria.period !== undefined ||
     criteria.minAmountMinor !== undefined ||
-    criteria.maxAmountMinor !== undefined
+    criteria.maxAmountMinor !== undefined ||
+    (criteria.tagIds?.length ?? 0) > 0
   );
 }
 
@@ -72,6 +75,8 @@ export function clearSearchFilter(filters: SearchFilters, key: SearchFilterKey):
       return { ...filters, period: undefined };
     case 'amount':
       return { ...filters, minAmountMinor: undefined, maxAmountMinor: undefined };
+    case 'tags':
+      return { ...filters, tagIds: undefined };
   }
 }
 

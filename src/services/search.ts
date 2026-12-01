@@ -40,6 +40,7 @@ export const searchCriteriaSchema = z.object({
   period: z.object({ start: isoDateSchema, end: isoDateSchema }).optional(),
   minAmountMinor: z.number().int().nonnegative().optional(),
   maxAmountMinor: z.number().int().nonnegative().optional(),
+  tagIds: z.array(z.number().int().positive()).optional(),
 });
 
 export type SearchResultItem = SearchCandidate;
@@ -62,7 +63,8 @@ export async function searchTransactions(
   criteria: SearchCriteria,
 ): Promise<SearchResult> {
   const parsed = searchCriteriaSchema.parse(criteria);
-  const candidates = await getSearchCandidates(db, parsed);
+  const tagIds = parsed.tagIds ? [...new Set(parsed.tagIds)] : undefined;
+  const candidates = await getSearchCandidates(db, { ...parsed, tagIds });
 
   const items = candidates.filter((candidate) =>
     matchesSearchText([candidate.description, candidate.note, ...candidate.tags], parsed.text),

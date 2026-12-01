@@ -90,6 +90,7 @@ describe('searchTransactions', () => {
       categoryId: 4,
       minAmountMinor: 100,
       maxAmountMinor: 5000,
+      tagIds: [2, 3],
     });
 
     const call = fake.calls[0];
@@ -98,7 +99,28 @@ describe('searchTransactions', () => {
     expect(call?.sql).toContain('(t.category_id = ? OR c.parent_id = ?)');
     expect(call?.sql).toContain('t.amount_minor >= ?');
     expect(call?.sql).toContain('t.amount_minor <= ?');
-    expect(call?.params).toEqual(['2026-12-01', '2026-12-31', 'income', 4, 4, 100, 5000]);
+    expect(call?.sql).toContain('tt.tag_id IN (?, ?)');
+    expect(call?.params).toEqual([
+      '2026-12-01',
+      '2026-12-31',
+      'income',
+      4,
+      4,
+      100,
+      5000,
+      2,
+      3,
+    ]);
+  });
+
+  it('dedupes tag ids before building the SQL placeholders', async () => {
+    const { fake, db } = setup([]);
+
+    await searchTransactions(db, { tagIds: [2, 2, 3] });
+
+    const call = fake.calls[0];
+    expect(call?.sql).toContain('tt.tag_id IN (?, ?)');
+    expect(call?.params).toEqual([2, 3]);
   });
 
   it('searches all history when no date or filter is given', async () => {
@@ -112,6 +134,7 @@ describe('searchTransactions', () => {
     expect(call?.sql).not.toContain('c.parent_id');
     expect(call?.sql).not.toContain('t.amount_minor >=');
     expect(call?.sql).not.toContain('t.amount_minor <=');
+    expect(call?.sql).not.toContain('EXISTS (');
     expect(call?.params).toEqual([]);
   });
 
@@ -147,5 +170,6 @@ describe('searchCriteriaSchema', () => {
       searchCriteriaSchema.safeParse({ period: { start: '2026-03-01', end: '2026-13-01' } })
         .success,
     ).toBe(false);
+    expect(searchCriteriaSchema.safeParse({ tagIds: [0] }).success).toBe(false);
   });
 });

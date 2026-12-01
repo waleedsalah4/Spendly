@@ -84,7 +84,10 @@ describe('queryKeys.categories', () => {  it('shares one prefix and separates th
 });
 
 describe('queryKeys.tags', () => {
-  it('keeps the tag list under one invalidatable prefix', () => {
+  it('keeps every tag read under one invalidatable prefix', () => {
     expect(queryKeys.tags.list[0]).toBe(queryKeys.tags.all[0]);
+    expect(queryKeys.tags.usage[0]).toBe(queryKeys.tags.all[0]);
+    expect(queryKeys.tags.detail(1)[0]).toBe(queryKeys.tags.all[0]);
+    expect(queryKeys.tags.detail(1)).not.toEqual(queryKeys.tags.detail(2));
   });
 });

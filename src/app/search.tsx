@@ -22,6 +22,7 @@ import { SearchField } from '@/features/search/components/search-field';
 import { SearchSummaryCard } from '@/features/search/components/search-summary-card';
 import { useSearchTransactions } from '@/features/search/hooks';
 import { parseInitialFilters } from '@/features/search/initial-filters';
+import { useTags } from '@/features/tags/hooks';
 import { EntriesCard } from '@/features/today/entries-card';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
@@ -56,6 +57,7 @@ export default function SearchScreen() {
 
   const expenseGroups = useCategoryGroups('expense');
   const incomeGroups = useCategoryGroups('income');
+  const tags = useTags();
 
   const query = text.trim();
   const debouncedQuery = useDebouncedValue(query, SEARCH_DEBOUNCE_MS);
@@ -71,6 +73,12 @@ export default function SearchScreen() {
 
   const removeFilter = (key: SearchFilterKey) =>
     setFilters((current) => clearSearchFilter(current, key));
+
+  const removeTag = (tagId: number) =>
+    setFilters((current) => {
+      const tagIds = (current.tagIds ?? []).filter((id) => id !== tagId);
+      return { ...current, tagIds: tagIds.length > 0 ? tagIds : undefined };
+    });
 
   return (
     <>
@@ -112,7 +120,9 @@ export default function SearchScreen() {
           <ActiveFilters
             filters={filters}
             groups={allGroups}
+            tags={tags.data ?? []}
             onRemove={removeFilter}
+            onRemoveTag={removeTag}
             onClearAll={() => setFilters({})}
           />
         ) : null}
@@ -158,6 +168,10 @@ export default function SearchScreen() {
             void expenseGroups.refetch();
             void incomeGroups.refetch();
           }}
+          tags={tags.data ?? []}
+          tagsPending={tags.isPending}
+          tagsError={tags.isError}
+          onRetryTags={() => void tags.refetch()}
           onApply={(next) => {
             setFilters(next);
             setFiltersOpen(false);

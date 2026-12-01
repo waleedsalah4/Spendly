@@ -11,6 +11,11 @@ export interface Tag {
   name: string;
 }
 
+/** A tag plus how many entries reference it (management list). */
+export interface TagUsage extends Tag {
+  entryCount: number;
+}
+
 /** Every tag, ordered for the picker (case-insensitive for Latin names). */
 export async function listTags(db: SQLiteDatabase): Promise<Tag[]> {
   const rows = await db.getAllAsync<{ id: number; name: string }>(
@@ -18,6 +23,64 @@ export async function listTags(db: SQLiteDatabase): Promise<Tag[]> {
   );
 
   return rows.map((row) => ({ id: row.id, name: row.name }));
+}
+
+/** Tags with their entry counts, for the Settings management list. */
+export async function listTagsWithUsage(db: SQLiteDatabase): Promise<TagUsage[]> {
+  const rows = await db.getAllAsync<{ id: number; name: string; entry_count: number }>(
+    `SELECT t.id, t.name, COUNT(tt.transaction_id) AS entry_count
+     FROM tags t
+     LEFT JOIN transaction_tags tt ON tt.tag_id = t.id
+     GROUP BY t.id
+     ORDER BY t.name COLLATE NOCASE ASC`,
+  );
+
+  return rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    entryCount: row.entry_count,
+  }));
+}
+
+/** One tag, or null when the id is unknown. */
+export async function getTagById(db: SQLiteDatabase, id: number): Promise<Tag | null> {
+  const row = await db.getFirstAsync<{ id: number; name: string }>(
+    'SELECT id, name FROM tags WHERE id = ?',
+    id,
+  );
+
+  return row ? { id: row.id, name: row.name } : null;
+}
+
+/** One tag with its entry count, for the edit screen. */
+export async function getTagUsage(db: SQLiteDatabase, id: number): Promise<TagUsage | null> {
+  const row = await db.getFirstAsync<{ id: number; name: string; entry_count: number }>(
+    `SELECT t.id, t.name, COUNT(tt.transaction_id) AS entry_count
+     FROM tags t
+     LEFT JOIN transaction_tags tt ON tt.tag_id = t.id
+     WHERE t.id = ?
+     GROUP BY t.id`,
+    id,
+  );
+
+  return row ? { id: row.id, name: row.name, entryCount: row.entry_count } : null;
+}
+
+export async function countTags(db: SQLiteDatabase): Promise<number> {
+  const row = await db.getFirstAsync<{ count: number }>('SELECT COUNT(*) AS count FROM tags');
+  return row?.count ?? 0;
+}
+
+/** Rename one tag. Returns the number of matched rows. */
+export async function updateTagName(db: SQLiteDatabase, id: number, name: string): Promise<number> {
+  const result = await db.runAsync('UPDATE tags SET name = ? WHERE id = ?', name, id);
+  return result.changes;
+}
+
+/** Delete one tag. Its entry links cascade away; the entries stay. */
+export async function deleteTag(db: SQLiteDatabase, id: number): Promise<number> {
+  const result = await db.runAsync('DELETE FROM tags WHERE id = ?', id);
+  return result.changes;
 }
 
 /** Which of the given ids exist, used to validate an entry's tag selection. */

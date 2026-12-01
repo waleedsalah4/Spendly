@@ -14,7 +14,7 @@ interface TagPickerProps {
   selectedIds: number[];
   onToggle: (id: number) => void;
   /** Create a tag by name; resolves true when the tag is ready to select. */
-  onCreate: (name: string) => Promise<boolean>;
+  onCreate?: (name: string) => Promise<boolean>;
   isCreating?: boolean;
   isPending?: boolean;
   isError?: boolean;
@@ -60,7 +60,7 @@ export function TagPicker({
   const matchesExisting =
     trimmed.length > 0 &&
     tags.some((tag) => normalizeForSearch(tag.name) === normalizeForSearch(trimmed));
-  const canCreate = allowCreate && trimmed.length > 0 && !matchesExisting;
+  const canCreate = allowCreate && onCreate !== undefined && trimmed.length > 0 && !matchesExisting;
 
   const handleQueryChange = (value: string) => {
     setQuery(value);
@@ -70,7 +70,7 @@ export function TagPicker({
   // Keep the typed name when creation fails, so the error can be corrected in
   // place; only a successful create clears the field.
   const handleCreate = async () => {
-    if (isCreating) return;
+    if (!onCreate || isCreating) return;
     if (await onCreate(trimmed)) setQuery('');
   };
 

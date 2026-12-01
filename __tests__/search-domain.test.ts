@@ -68,6 +68,7 @@ const ALL_FILTERS: SearchFilters = {
   period: PERIOD,
   minAmountMinor: 100,
   maxAmountMinor: 500,
+  tagIds: [2, 7],
 };
 
 describe('hasActiveCriteria', () => {
@@ -75,6 +76,7 @@ describe('hasActiveCriteria', () => {
     expect(hasActiveCriteria({})).toBe(false);
     expect(hasActiveCriteria({ text: '' })).toBe(false);
     expect(hasActiveCriteria({ text: '   ' })).toBe(false);
+    expect(hasActiveCriteria({ tagIds: [] })).toBe(false);
   });
 
   it('activates for text or any single filter, including a zero bound', () => {
@@ -84,6 +86,7 @@ describe('hasActiveCriteria', () => {
     expect(hasActiveCriteria({ period: PERIOD })).toBe(true);
     expect(hasActiveCriteria({ minAmountMinor: 0 })).toBe(true);
     expect(hasActiveCriteria({ maxAmountMinor: 0 })).toBe(true);
+    expect(hasActiveCriteria({ tagIds: [2] })).toBe(true);
   });
 });
 
@@ -111,6 +114,16 @@ describe('clearSearchFilter', () => {
     expect(cleared.kind).toBe('expense');
     expect(cleared.categoryId).toBe(3);
     expect(cleared.period).toEqual(PERIOD);
+    expect(cleared.tagIds).toEqual([2, 7]);
+  });
+
+  it('removes the whole tag filter and leaves everything else', () => {
+    const cleared = clearSearchFilter(ALL_FILTERS, 'tags');
+
+    expect(cleared.tagIds).toBeUndefined();
+    expect(cleared.kind).toBe('expense');
+    expect(cleared.categoryId).toBe(3);
+    expect(cleared.minAmountMinor).toBe(100);
   });
 });
 
@@ -172,6 +185,7 @@ describe('filter draft', () => {
       period: { start: '2026-11-01', end: '2026-11-30' },
       minAmountMinor: 100,
       maxAmountMinor: 500,
+      tagIds: [4, 9],
     };
 
     const draft = draftFromFilters(applied, PERIOD);
@@ -182,6 +196,7 @@ describe('filter draft', () => {
     expect(draft.period).toEqual(applied.period);
     expect(draft.amountEnabled).toBe(true);
     expect(draft.range).toEqual({ minAmountMinor: 100, maxAmountMinor: 500 });
+    expect(draft.tagIds).toEqual([4, 9]);
   });
 
   it('drops disabled ranges and orders an inverted amount pair', () => {
@@ -190,6 +205,7 @@ describe('filter draft', () => {
       period: PERIOD,
       amountEnabled: false,
       range: { minAmountMinor: 500, maxAmountMinor: 100 },
+      tagIds: [],
     });
     expect(disabled).toEqual({});
 
@@ -198,6 +214,7 @@ describe('filter draft', () => {
       period: PERIOD,
       amountEnabled: true,
       range: { minAmountMinor: 500, maxAmountMinor: 100 },
+      tagIds: [],
     });
     expect(enabled).toEqual({ period: PERIOD, minAmountMinor: 100, maxAmountMinor: 500 });
   });
@@ -208,9 +225,22 @@ describe('filter draft', () => {
       period: PERIOD,
       amountEnabled: true,
       range: {},
+      tagIds: [],
     });
 
     expect(filters).toEqual({});
+  });
+
+  it('carries the selected tags and dedupes them', () => {
+    const filters = filtersFromDraft({
+      dateEnabled: false,
+      period: PERIOD,
+      amountEnabled: false,
+      range: {},
+      tagIds: [2, 2, 7],
+    });
+
+    expect(filters).toEqual({ tagIds: [2, 7] });
   });
 
   it('drops a category of the other kind and keeps a compatible one', () => {

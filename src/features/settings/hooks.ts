@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { queryKeys } from '@/lib/query-keys';
 import { countActiveCategories } from '@/services/categories';
 import { updateSetting, type AppSettings, type SettingsKey } from '@/services/settings';
+import { countAllTags } from '@/services/tags';
 import { countAllTransactions } from '@/services/transactions';
 import { useSettingsStore } from '@/stores/settings-store';
 
@@ -22,6 +23,7 @@ export function useSettingsCounts() {
     queryFn: async () => ({
       categories: await countActiveCategories(db),
       entries: await countAllTransactions(db),
+      tags: await countAllTags(db),
     }),
   });
 }

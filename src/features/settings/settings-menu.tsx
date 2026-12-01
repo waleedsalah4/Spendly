@@ -19,6 +19,7 @@ type SettingsRoute =
   | '/settings/regional'
   | '/settings/reminders'
   | '/settings/categories'
+  | '/settings/tags'
   | '/settings/data'
   | '/settings/about';
 
@@ -108,6 +109,14 @@ export function SettingsMenu() {
           value: counts.isPending
             ? undefined
             : t('common.categories', { count: counts.data?.categories ?? 0 }),
+        },
+        {
+          key: 'tags',
+          route: '/settings/tags',
+          icon: 'tag-outline',
+          iconColor: colors.primary,
+          label: t('settings.tags'),
+          value: counts.isPending ? undefined : t('common.tags', { count: counts.data?.tags ?? 0 }),
         },
         {
           key: 'data',

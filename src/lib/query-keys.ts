@@ -52,7 +52,11 @@ export const queryKeys = {
   tags: {
     /** Prefix for every tag read. */
     all: ['tags'] as const,
-    /** All tags, used by the entry tag picker (and later the search filter). */
+    /** All tags, used by the entry and filter pickers. */
     list: ['tags', 'list'] as const,
+    /** Tags with entry counts, used by the Settings management list. */
+    usage: ['tags', 'usage'] as const,
+    /** One tag with its usage count, for the management edit screen. */
+    detail: (id: number) => ['tags', 'detail', id] as const,
   },
 } as const;

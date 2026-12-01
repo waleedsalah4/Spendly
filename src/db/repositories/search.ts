@@ -73,6 +73,17 @@ export async function getSearchCandidates(
     params.push(criteria.maxAmountMinor);
   }
 
+  if (criteria.tagIds !== undefined && criteria.tagIds.length > 0) {
+    const placeholders = criteria.tagIds.map(() => '?').join(', ');
+    conditions.push(
+      `EXISTS (
+         SELECT 1 FROM transaction_tags tt
+         WHERE tt.transaction_id = t.id AND tt.tag_id IN (${placeholders})
+       )`,
+    );
+    params.push(...criteria.tagIds);
+  }
+
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const rows = await db.getAllAsync<SearchDbRow>(

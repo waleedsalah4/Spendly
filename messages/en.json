@@ -41,7 +41,10 @@
     "entries_other": "{{count}} entries",
     "categories_zero": "No categories",
     "categories_one": "{{count}} category",
-    "categories_other": "{{count}} categories"
+    "categories_other": "{{count}} categories",
+    "tags_zero": "No tags",
+    "tags_one": "{{count}} tag",
+    "tags_other": "{{count}} tags"
   },
   "categories": {
     "pickerTitle": "Category",
@@ -101,9 +104,27 @@
     "noResultsBody": "Try a different word or create this tag.",
     "create": "Create tag “{{name}}”",
     "remove": "Remove tag {{name}}",
+    "add": "New tag",
+    "newTitle": "New tag",
+    "editTitle": "Edit tag",
+    "name": "Name",
+    "namePlaceholder": "Tag name",
+    "createAction": "Create tag",
+    "save": "Save changes",
+    "delete": "Delete tag",
+    "deleteTitle": "Delete this tag?",
+    "deleteBody": "The tag will be removed from every entry that uses it. The entries themselves stay.",
+    "notFoundTitle": "Tag not found",
+    "notFoundBody": "It may have been deleted.",
+    "usage_zero": "Not used yet",
+    "usage_one": "Used by {{count}} entry",
+    "usage_other": "Used by {{count}} entries",
     "errors": {
+      "invalid": "Check the tag name.",
       "name": "Enter a tag name.",
       "nameLength": "Keep the tag name short.",
+      "duplicate": "A tag with this name already exists.",
+      "notFound": "This tag no longer exists.",
       "unexpected": "Could not save the tag. Please try again."
     }
   },
@@ -296,6 +317,7 @@
     "digitsArabic": "Arabic (٠–٩)",
     "data": "Data",
     "categories": "Categories",
+    "tags": "Tags",
     "categoriesLabel": "Categories",
     "entriesLabel": "Entries",
     "onDevice": "Data is stored on this device only.",

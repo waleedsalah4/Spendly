@@ -10,6 +10,8 @@ import type { CategoryGroup } from '@/domain/categories';
 import type { DatePeriod } from '@/domain/periods';
 import type { SearchEntryKind, SearchFilters } from '@/domain/search';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
+import { TagPicker } from '@/features/tags/components/tag-picker';
+import type { Tag } from '@/features/tags/hooks';
 import { Spacing } from '@/lib/theme/tokens';
 
 import {
@@ -31,6 +33,10 @@ interface FilterSheetProps {
   categoriesPending: boolean;
   categoriesError: boolean;
   onRetryCategories: () => void;
+  tags: Tag[];
+  tagsPending: boolean;
+  tagsError: boolean;
+  onRetryTags: () => void;
   onApply: (filters: SearchFilters) => void;
   onClose: () => void;
 }
@@ -49,6 +55,10 @@ export function FilterSheet({
   categoriesPending,
   categoriesError,
   onRetryCategories,
+  tags,
+  tagsPending,
+  tagsError,
+  onRetryTags,
   onApply,
   onClose,
 }: FilterSheetProps) {
@@ -128,6 +138,22 @@ export function FilterSheet({
               isPending={categoriesPending}
               isError={categoriesError}
               onRetry={onRetryCategories}
+            />
+
+            <TagPicker
+              tags={tags}
+              selectedIds={draft.tagIds}
+              onToggle={(id) =>
+                setDraft((current) => ({
+                  ...current,
+                  tagIds: current.tagIds.includes(id)
+                    ? current.tagIds.filter((value) => value !== id)
+                    : [...current.tagIds, id],
+                }))
+              }
+              isPending={tagsPending}
+              isError={tagsError}
+              onRetry={onRetryTags}
             />
 
             <FilterDateSection

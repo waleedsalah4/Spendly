@@ -21,6 +21,7 @@ export interface FilterDraft {
   period: DatePeriod;
   amountEnabled: boolean;
   range: AmountRangeFilter;
+  tagIds: number[];
 }
 
 /** Copy the applied filters into a draft, seeding the date range on a month. */
@@ -32,18 +33,21 @@ export function draftFromFilters(filters: SearchFilters, defaultPeriod: DatePeri
     period: filters.period ?? defaultPeriod,
     amountEnabled: filters.minAmountMinor !== undefined || filters.maxAmountMinor !== undefined,
     range: { minAmountMinor: filters.minAmountMinor, maxAmountMinor: filters.maxAmountMinor },
+    tagIds: filters.tagIds ?? [],
   };
 }
 
-/** Convert the draft to applied filters: disabled ranges and empty bounds drop out. */
+/** Convert the draft to applied filters: disabled ranges and empty values drop out. */
 export function filtersFromDraft(draft: FilterDraft): SearchFilters {
   const range = draft.amountEnabled ? normalizeAmountRange(draft.range) : {};
+  const tagIds = [...new Set(draft.tagIds)];
 
   return {
     kind: draft.kind,
     categoryId: draft.categoryId,
     period: draft.dateEnabled ? draft.period : undefined,
     ...range,
+    ...(tagIds.length > 0 ? { tagIds } : {}),
   };
 }
 

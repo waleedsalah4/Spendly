@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import type { CategoryGroup } from '@/domain/categories';
 import type { SearchFilterKey, SearchFilters } from '@/domain/search';
+import type { Tag } from '@/features/tags/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
@@ -11,8 +12,20 @@ interface ActiveFiltersProps {
   filters: SearchFilters;
   /** Active categories, used to name the category chip. */
   groups: CategoryGroup[];
+  /** Every tag, used to name the tag chips. */
+  tags: Tag[];
   onRemove: (key: SearchFilterKey) => void;
+  /** Remove one tag from the tag filter, keeping the others. */
+  onRemoveTag: (id: number) => void;
   onClearAll: () => void;
+}
+
+interface ActiveFilterChip {
+  key: SearchFilterKey;
+  /** Unique React key; tag chips share the `tags` dimension. */
+  chipKey: string;
+  label: string;
+  tagId?: number;
 }
 
 /**
@@ -21,16 +34,24 @@ interface ActiveFiltersProps {
  * text and the other filters alone. The text query stays in the field, not as a
  * chip.
  */
-export function ActiveFilters({ filters, groups, onRemove, onClearAll }: ActiveFiltersProps) {
+export function ActiveFilters({
+  filters,
+  groups,
+  tags,
+  onRemove,
+  onRemoveTag,
+  onClearAll,
+}: ActiveFiltersProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const colors = useThemeColors();
 
-  const chips: { key: SearchFilterKey; label: string }[] = [];
+  const chips: ActiveFilterChip[] = [];
 
   if (filters.kind !== undefined) {
     chips.push({
       key: 'kind',
+      chipKey: 'kind',
       label: t(filters.kind === 'expense' ? 'entry.kindExpense' : 'entry.kindIncome'),
     });
   }
@@ -38,13 +59,24 @@ export function ActiveFilters({ filters, groups, onRemove, onClearAll }: ActiveF
   if (filters.categoryId !== undefined) {
     chips.push({
       key: 'category',
+      chipKey: 'category',
       label: findCategoryName(groups, filters.categoryId) ?? t('search.filters.category'),
+    });
+  }
+
+  for (const tagId of filters.tagIds ?? []) {
+    chips.push({
+      key: 'tags',
+      chipKey: `tag-${tagId}`,
+      label: tags.find((tag) => tag.id === tagId)?.name ?? t('tags.title'),
+      tagId,
     });
   }
 
   if (filters.period !== undefined) {
     chips.push({
       key: 'period',
+      chipKey: 'period',
       label: t('search.filters.dateBetween', {
         from: f.shortDateWithYear(filters.period.start),
         to: f.shortDateWithYear(filters.period.end),
@@ -56,6 +88,7 @@ export function ActiveFilters({ filters, groups, onRemove, onClearAll }: ActiveF
   if (minAmountMinor !== undefined && maxAmountMinor !== undefined) {
     chips.push({
       key: 'amount',
+      chipKey: 'amount',
       label: t('search.filters.amountBetween', {
         min: f.money(minAmountMinor),
         max: f.money(maxAmountMinor),
@@ -64,11 +97,13 @@ export function ActiveFilters({ filters, groups, onRemove, onClearAll }: ActiveF
   } else if (minAmountMinor !== undefined) {
     chips.push({
       key: 'amount',
+      chipKey: 'amount',
       label: t('search.filters.amountFrom', { min: f.money(minAmountMinor) }),
     });
   } else if (maxAmountMinor !== undefined) {
     chips.push({
       key: 'amount',
+      chipKey: 'amount',
       label: t('search.filters.amountUpTo', { max: f.money(maxAmountMinor) }),
     });
   }
@@ -79,10 +114,10 @@ export function ActiveFilters({ filters, groups, onRemove, onClearAll }: ActiveF
     <View className="flex-row flex-wrap items-center gap-2">
       {chips.map((chip) => (
         <Pressable
-          key={chip.key}
+          key={chip.chipKey}
           accessibilityRole="button"
           accessibilityLabel={t('search.filters.remove', { filter: chip.label })}
-          onPress={() => onRemove(chip.key)}
+          onPress={() => (chip.tagId !== undefined ? onRemoveTag(chip.tagId) : onRemove(chip.key))}
           className="flex-row items-center gap-1 rounded-full bg-primary-light px-3 py-2"
           style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
         >

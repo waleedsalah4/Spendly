@@ -21,6 +21,10 @@ export function DataSection() {
           <Text className="text-base text-text-muted">{display(counts.data?.categories)}</Text>
         </View>
         <View className="flex-row items-center justify-between">
+          <Text className="text-base text-text">{t('settings.tags')}</Text>
+          <Text className="text-base text-text-muted">{display(counts.data?.tags)}</Text>
+        </View>
+        <View className="flex-row items-center justify-between">
           <Text className="text-base text-text">{t('settings.entriesLabel')}</Text>
           <Text className="text-base text-text-muted">{display(counts.data?.entries)}</Text>
         </View>
