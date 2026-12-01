@@ -14,6 +14,7 @@ describe('queryKeys.transactions', () => {
       queryKeys.transactions.day('2026-11-18'),
       queryKeys.transactions.periodEntries(NOVEMBER),
       queryKeys.transactions.detail(7),
+      queryKeys.transactions.search({ text: 'coffee' }),
     ];
 
     for (const key of keys) {
@@ -51,6 +52,15 @@ describe('queryKeys.transactions', () => {
       queryKeys.transactions.breakdown(NOVEMBER),
     );
     expect(queryKeys.transactions.detail(7)).not.toEqual(queryKeys.transactions.day('2026-11-18'));
+  });
+
+  it('separates search criteria while staying under the transactions prefix', () => {
+    const coffee = queryKeys.transactions.search({ text: 'coffee' });
+    const coffeeNovember = queryKeys.transactions.search({ text: 'coffee', period: NOVEMBER });
+
+    expect(coffee[0]).toBe(queryKeys.transactions.all[0]);
+    expect(coffee).not.toEqual(coffeeNovember);
+    expect(queryKeys.transactions.search({ text: 'coffee' })).toEqual(coffee);
   });
 });
 

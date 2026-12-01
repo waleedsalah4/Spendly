@@ -1,5 +1,6 @@
 import type { CategoryKind } from '@/domain/categories';
 import type { DatePeriod } from '@/domain/periods';
+import type { SearchCriteria } from '@/domain/search';
 
 /**
  * Every React Query key in one place (plan §4.3). Keys are hierarchical so a
@@ -23,6 +24,12 @@ export const queryKeys = {
     detail: (id: number) => ['transactions', 'detail', id] as const,
     breakdown: (period: DatePeriod) =>
       ['transactions', 'breakdown', period.start, period.end] as const,
+    /**
+     * Search results for one criteria object (plan §5.10). The object is plain
+     * and serialisable; React Query hashes its keys deterministically, so two
+     * equal criteria share one cache entry and a changed filter is a new one.
+     */
+    search: (criteria: SearchCriteria) => ['transactions', 'search', criteria] as const,
   },
   settings: {
     /** Prefix for settings-adjacent reads. */
