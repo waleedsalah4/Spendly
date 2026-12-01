@@ -17,6 +17,7 @@ type SettingsRoute =
   | '/settings/appearance'
   | '/settings/language'
   | '/settings/regional'
+  | '/settings/reminders'
   | '/settings/categories'
   | '/settings/data'
   | '/settings/about';
@@ -85,6 +86,13 @@ export function SettingsMenu() {
           iconColor: colors.warning,
           label: t('settings.regional'),
           value: f.weekdayLabels[weekStartDay],
+        },
+        {
+          key: 'reminders',
+          route: '/settings/reminders',
+          icon: 'bell-outline',
+          iconColor: colors.warning,
+          label: t('settings.reminders'),
         },
       ],
     },
