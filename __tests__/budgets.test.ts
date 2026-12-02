@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { getBudgetPeriod, getBudgetProgress } from '@/domain/budgets';
+import { getBudgetPeriod, getBudgetProgress, canUpdateBudgetInPlace } from '@/domain/budgets';
 
 describe('getBudgetProgress', () => {
   it('is under while spending stays below the default 80% threshold', () => {
@@ -69,6 +69,19 @@ describe('getBudgetProgress', () => {
   it('treats a non-positive budget defensively as no budget', () => {
     expect(getBudgetProgress(0, 0)).toMatchObject({ ratio: 0, percentage: 0, status: 'under' });
     expect(getBudgetProgress(0, 100)).toMatchObject({ ratio: 0, percentage: 0, status: 'over' });
+  });
+});
+
+describe('canUpdateBudgetInPlace', () => {
+  it('allows an unchanged future or today snapshot to be corrected', () => {
+    expect(canUpdateBudgetInPlace('2026-12-02', '2026-12-02', '2026-12-02')).toBe(true);
+    expect(canUpdateBudgetInPlace('2026-12-20', '2026-12-20', '2026-12-02')).toBe(true);
+  });
+
+  it('requires a new snapshot once the date is historical or the date changes', () => {
+    expect(canUpdateBudgetInPlace('2026-12-01', '2026-12-01', '2026-12-02')).toBe(false);
+    expect(canUpdateBudgetInPlace('2026-12-20', '2026-12-21', '2026-12-02')).toBe(false);
+    expect(canUpdateBudgetInPlace('2026-12-01', '2026-12-02', '2026-12-02')).toBe(false);
   });
 });
 

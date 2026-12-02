@@ -98,6 +98,15 @@ function AppShell() {
             }}
           />
           <Stack.Screen
+            name="budget-form"
+            options={{
+              presentation: 'modal',
+              headerShown: true,
+              headerStyle: { backgroundColor: colors.surface },
+              headerTintColor: colors.text,
+            }}
+          />
+          <Stack.Screen
             name="day/[date]"
             options={{
               headerShown: true,

@@ -6,6 +6,7 @@ import {
   createBudget,
   deleteBudget,
   readActiveBudgets,
+  readBudget,
   updateBudget,
 } from '@/services/budgets';
 import ar from '@/messages/ar.json';
@@ -240,6 +241,36 @@ const VALID = {
   amountMinor: 100000,
   effectiveFrom: '2026-12-01',
 };
+
+describe('readBudget', () => {
+  it('returns one mapped row, including its category fields', async () => {
+    const { db } = setup([
+      { ...OVERALL, id: 1 },
+      { ...OVERALL, id: 2, scope: 'category', categoryId: 1, amountMinor: 3000 },
+    ]);
+
+    await expect(readBudget(db, 2)).resolves.toMatchObject({
+      id: 2,
+      scope: 'category',
+      categoryId: 1,
+      categoryName: 'Food',
+      categoryColor: '#111111',
+      amountMinor: 3000,
+    });
+  });
+
+  it('returns null for an unknown or malformed id without querying a malformed one', async () => {
+    const { fake, db } = setup([OVERALL]);
+
+    await expect(readBudget(db, 99)).resolves.toBeNull();
+    const callsAfterUnknown = fake.calls.length;
+
+    for (const id of [0, -1, 1.5, Number.NaN]) {
+      await expect(readBudget(db, id)).resolves.toBeNull();
+    }
+    expect(fake.calls).toHaveLength(callsAfterUnknown);
+  });
+});
 
 describe('readActiveBudgets', () => {
   it('returns the overall budget with its range, spending, and progress', async () => {

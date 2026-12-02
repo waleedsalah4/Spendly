@@ -1,7 +1,10 @@
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Pressable } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
+import { Icon } from '@/components/ui/icon';
 import { Screen } from '@/components/ui/screen';
 import { Row, StatTile } from '@/components/ui/stat-tile';
 import { getMonthPeriod } from '@/domain/periods';
@@ -12,10 +15,18 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { useSettingsStore } from '@/stores/settings-store';
 
 /**
- * Budget tab (plan §5.11 / phases 5.1–5.2). Shows the current custom month's
- * spending context and the active budget list; create/edit flows arrive in 5.3
- * and 5.4, and the month-view widgets in 5.5.
+ * Budget tab (plan §5.11 / phases 5.1–5.3). Shows the current custom month's
+ * spending context and the active budget list, with the overall-budget form as a
+ * modal. Category-budget editing arrives in 5.4 and month widgets in 5.5.
  */
+function openBudgetForm(id?: number) {
+  router.push(
+    id === undefined
+      ? { pathname: '/budget-form' }
+      : { pathname: '/budget-form', params: { id: String(id) } },
+  );
+}
+
 export default function BudgetScreen() {
   const { t } = useTranslation();
   const f = useFormatters();
@@ -31,7 +42,22 @@ export default function BudgetScreen() {
   const budgets = useActiveBudgets();
 
   return (
-    <Screen title={t('budget.title')} subtitle={`${t('budget.thisMonth')} · ${monthRange}`}>
+    <Screen
+      title={t('budget.title')}
+      subtitle={`${t('budget.thisMonth')} · ${monthRange}`}
+      action={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('budget.add')}
+          hitSlop={8}
+          onPress={() => openBudgetForm()}
+          className="h-11 w-11 items-center justify-center rounded-2xl bg-surface-raised"
+          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+        >
+          <Icon name="plus" size={22} />
+        </Pressable>
+      }
+    >
       <Card className="gap-2">
         {totals.isError ? (
           <ErrorState compact onRetry={() => void totals.refetch()} />
@@ -56,6 +82,8 @@ export default function BudgetScreen() {
         isPending={budgets.isPending}
         isError={budgets.isError}
         onRetry={() => void budgets.refetch()}
+        onCreate={() => openBudgetForm()}
+        onEditOverall={openBudgetForm}
       />
     </Screen>
   );

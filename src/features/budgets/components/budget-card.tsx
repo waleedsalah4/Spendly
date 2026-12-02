@@ -1,27 +1,32 @@
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import type { ActiveBudget } from '@/features/budgets/hooks';
+import { useDirection } from '@/hooks/use-direction';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 import { withAlpha } from '@/lib/theme/with-alpha';
 
 interface BudgetCardProps {
   budget: ActiveBudget;
+  /** Present for the overall budget; category editing arrives in phase 5.4. */
+  onPress?: () => void;
 }
 
 /**
- * One active budget (plan §5.11 / phase 5.2): name, cadence and range, status,
- * spent against the amount, a progress bar, and the remaining/overage figure.
- * The near-limit threshold already arrived through the service, so this card
- * only renders the state it was given.
+ * One active budget (plan §5.11 / phases 5.2–5.3): name, cadence and range,
+ * status, spent against the amount, a progress bar, and the remaining/overage
+ * figure. The near-limit threshold already arrived through the service, so this
+ * card only renders the state it was given. The overall card is pressable and
+ * exposes the edit form; category cards stay static until phase 5.4.
  */
-export function BudgetCard({ budget }: BudgetCardProps) {
+export function BudgetCard({ budget, onPress }: BudgetCardProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const colors = useThemeColors();
+  const direction = useDirection();
 
   const isOverall = budget.scope === 'overall';
   const name = isOverall ? t('budget.overall') : (budget.categoryName ?? t('common.uncategorized'));
@@ -42,7 +47,7 @@ export function BudgetCard({ budget }: BudgetCardProps) {
 
   const over = budget.progress.remainingMinor < 0;
 
-  return (
+  const content = (
     <Card className="gap-3">
       <View className="flex-row items-center gap-3">
         <View
@@ -104,6 +109,36 @@ export function BudgetCard({ budget }: BudgetCardProps) {
           {f.money(Math.abs(budget.progress.remainingMinor))}
         </Text>
       </View>
+
+      {onPress ? (
+        <View className="flex-row items-center justify-end gap-1 border-t border-border pt-3">
+          <Text className="text-sm font-medium text-primary">{t('budget.edit')}</Text>
+          <Icon
+            name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
+            size={16}
+            color={colors.primary}
+          />
+        </View>
+      ) : null}
     </Card>
+  );
+
+  if (!onPress) return content;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('budget.cardLabel', {
+        name,
+        spent: f.money(budget.spentMinor),
+        amount: f.money(budget.amountMinor),
+        status: statusLabel,
+      })}
+      accessibilityHint={t('budget.editHint')}
+      onPress={onPress}
+      style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
+    >
+      {content}
+    </Pressable>
   );
 }

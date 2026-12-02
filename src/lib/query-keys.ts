@@ -82,5 +82,7 @@ export const queryKeys = {
       nearLimitPercent: number,
     ) =>
       ['budgets', 'active', referenceDate, monthStartDay, weekStartDay, nearLimitPercent] as const,
+    /** One budget row, used by the edit form. */
+    detail: (id: number) => ['budgets', 'detail', id] as const,
   },
 } as const;

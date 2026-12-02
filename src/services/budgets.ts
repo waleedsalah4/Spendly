@@ -23,7 +23,7 @@ import { isValidIsoDate, parseIsoDate, todayIso } from '@/domain/dates';
 import type { DatePeriod } from '@/domain/periods';
 
 /**
- * Budget use cases (plan §5.11 / phase 5.1).
+ * Budget use cases (plan §5.11 / phases 5.1–5.3).
  *
  * Reads expose the model phase 5.2 needs: the selected budget row, the date
  * range it is measured over, the spending inside that range, and the derived
@@ -33,6 +33,7 @@ import type { DatePeriod } from '@/domain/periods';
  */
 
 export type { BudgetPeriod, BudgetScope };
+export type { BudgetRow };
 
 export const BUDGET_ERROR_KEYS = {
   invalid: 'budgets.errors.invalid',
@@ -43,6 +44,7 @@ export const BUDGET_ERROR_KEYS = {
   amountPositive: 'budgets.errors.amountPositive',
   date: 'budgets.errors.date',
   dateFormat: 'budgets.errors.dateFormat',
+  datePast: 'budgets.errors.datePast',
   category: 'budgets.errors.category',
   categoryRequired: 'budgets.errors.categoryRequired',
   categoryNotAllowed: 'budgets.errors.categoryNotAllowed',
@@ -166,6 +168,12 @@ async function validateInput(db: SQLiteDatabase, input: unknown): Promise<Valida
 }
 
 const budgetIdSchema = z.number().int().positive();
+
+/** One budget row for the edit form, or null when the id is unknown/malformed. */
+export async function readBudget(db: SQLiteDatabase, id: number): Promise<BudgetRow | null> {
+  if (!budgetIdSchema.safeParse(id).success) return null;
+  return getBudgetById(db, id);
+}
 
 function invalidIdResult(): BudgetMutationResult {
   return { ok: false, errors: [{ field: 'id', messageKey: BUDGET_ERROR_KEYS.id }] };

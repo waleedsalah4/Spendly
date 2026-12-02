@@ -77,6 +77,20 @@ export interface BudgetPeriodSettings {
 }
 
 /**
+ * Whether an edit may update an existing snapshot in place. That is safe only
+ * while the row has not applied to a past day (`effectiveFrom` is today or
+ * later) and the chosen effective date stays the same. Any other edit must add
+ * a new snapshot, so earlier periods keep the budget they had (plan §5.11).
+ */
+export function canUpdateBudgetInPlace(
+  existingEffectiveFrom: string,
+  chosenEffectiveFrom: string,
+  today: string,
+): boolean {
+  return chosenEffectiveFrom === existingEffectiveFrom && existingEffectiveFrom >= today;
+}
+
+/**
  * The inclusive date range a budget of `period` is measured over, derived from
  * the existing custom-month and week helpers so budget totals respect the
  * user's start-day settings (plan §5.1).

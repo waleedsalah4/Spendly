@@ -111,5 +111,7 @@ describe('queryKeys.budgets', () => {
     expect(current).not.toEqual(queryKeys.budgets.active('2026-12-02', 1, 0, 80));
     expect(current).not.toEqual(queryKeys.budgets.active('2026-12-02', 1, 6, 90));
     expect(queryKeys.budgets.active('2026-12-02', 1, 6, 80)).toEqual(current);
+    expect(queryKeys.budgets.detail(1)[0]).toBe(queryKeys.budgets.all[0]);
+    expect(queryKeys.budgets.detail(1)).not.toEqual(queryKeys.budgets.detail(2));
   });
 });
