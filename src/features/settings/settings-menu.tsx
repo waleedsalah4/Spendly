@@ -19,6 +19,7 @@ type SettingsRoute =
   | '/settings/regional'
   | '/settings/reminders'
   | '/settings/categories'
+  | '/settings/recurring'
   | '/settings/tags'
   | '/settings/data'
   | '/settings/about';
@@ -100,6 +101,13 @@ export function SettingsMenu() {
     {
       title: t('settings.yourData'),
       items: [
+        {
+          key: 'recurring',
+          route: '/settings/recurring',
+          icon: 'repeat',
+          iconColor: colors.primary,
+          label: t('settings.recurring'),
+        },
         {
           key: 'categories',
           route: '/settings/categories',

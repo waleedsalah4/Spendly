@@ -144,6 +144,13 @@ class FakeRecurringDatabase {
       return { changes: 1, lastInsertRowId: 0 };
     }
 
+    if (/^UPDATE recurring_rules SET last_generated/.test(sql)) {
+      const rule = this.rules.find((row) => row.id === params[1]);
+      if (!rule) return { changes: 0, lastInsertRowId: 0 };
+      rule.lastGenerated = params[0] as string;
+      return { changes: 1, lastInsertRowId: 0 };
+    }
+
     if (/^DELETE FROM recurring_rules WHERE id/.test(sql)) {
       const index = this.rules.findIndex((row) => row.id === params[0]);
       if (index === -1) return { changes: 0, lastInsertRowId: 0 };
@@ -152,6 +159,10 @@ class FakeRecurringDatabase {
     }
 
     throw new Error(`Unexpected statement: ${sql}`);
+  }
+
+  async withTransactionAsync(task: () => Promise<void>): Promise<void> {
+    await task();
   }
 
   get inserts() {
@@ -378,7 +389,50 @@ describe('updateRecurringRule', () => {
       ok: false,
       errors: [{ field: 'id', messageKey: RECURRING_ERROR_KEYS.notFound }],
     });
-    expect(missing.fake.updates).toHaveLength(1);
+    expect(missing.fake.updates).toHaveLength(0);
+  });
+
+  it('advances the cursor past a paused period when it is re-enabled', async () => {
+    const paused: FakeRule = {
+      ...RULE,
+      active: false,
+      startDate: '2026-01-31',
+      lastGenerated: '2026-01-31',
+    };
+    const { fake, db } = setup([paused]);
+
+    await expect(
+      updateRecurringRule(
+        db,
+        7,
+        { ...VALID, startDate: '2026-01-31', active: true },
+        '2026-04-15',
+      ),
+    ).resolves.toEqual({ ok: true, data: { id: 7 } });
+
+    expect(fake.rules[0]?.active).toBe(true);
+    expect(fake.rules[0]?.lastGenerated).toBe('2026-03-31');
+    expect(fake.updates[fake.updates.length - 1]?.sql).toContain('last_generated');
+  });
+
+  it('keeps today due when a paused rule is re-enabled on an occurrence', async () => {
+    const paused: FakeRule = {
+      ...RULE,
+      active: false,
+      startDate: '2026-01-31',
+      lastGenerated: '2026-01-31',
+    };
+    const { fake, db } = setup([paused]);
+
+    await updateRecurringRule(
+      db,
+      7,
+      { ...VALID, startDate: '2026-01-31', active: true },
+      '2026-03-31',
+    );
+
+    // The generator may still create 2026-03-31; only earlier dates are consumed.
+    expect(fake.rules[0]?.lastGenerated).toBe('2026-02-28');
   });
 });
 
@@ -392,7 +446,26 @@ describe('setRecurringRuleActive', () => {
     });
 
     expect(fake.updates[0]?.sql).toContain('SET active = ?');
+    expect(fake.updates).toHaveLength(1);
     expect(fake.rules[0]?.active).toBe(false);
+  });
+
+  it('advances the cursor when re-enabling a paused rule', async () => {
+    const paused: FakeRule = {
+      ...RULE,
+      active: false,
+      startDate: '2026-01-31',
+      lastGenerated: '2026-01-31',
+    };
+    const { fake, db } = setup([paused]);
+
+    await expect(setRecurringRuleActive(db, 7, true, '2026-04-15')).resolves.toEqual({
+      ok: true,
+      data: { id: 7 },
+    });
+
+    expect(fake.rules[0]?.active).toBe(true);
+    expect(fake.rules[0]?.lastGenerated).toBe('2026-03-31');
   });
 
   it('rejects a non-boolean flag and unknown rules', async () => {

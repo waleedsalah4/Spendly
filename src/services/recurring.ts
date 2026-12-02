@@ -13,8 +13,8 @@ import {
   type RecurringRule,
 } from '@/db/repositories/recurring';
 import { insertGeneratedTransaction } from '@/db/repositories/transactions';
-import { isValidIsoDate, todayIso } from '@/domain/dates';
-import { generateDue } from '@/domain/recurrence';
+import { addDaysIso, isValidIsoDate, todayIso } from '@/domain/dates';
+import { generateDue, getDueDates, type RecurrenceSpec } from '@/domain/recurrence';
 
 /**
  * Recurring-rule use cases (plan §5.12 / phases 7.1–7.3). Rules describe an
@@ -190,6 +190,28 @@ async function guardWrite(
   }
 }
 
+/**
+ * The date a resumed rule should treat as already generated (decision 68).
+ * Every occurrence before today is considered consumed, so pausing a rule for
+ * three months and re-enabling it does not insert three months of history.
+ * Today's occurrence is deliberately left due: if the rule fires today, the
+ * immediate generation run still creates it.
+ */
+function resumeCursor(
+  spec: RecurrenceSpec,
+  lastGenerated: string | null,
+  today: string,
+): string | null {
+  const yesterday = addDaysIso(today, -1);
+  if (yesterday < spec.startDate) return null;
+
+  const dates = getDueDates(spec, null, yesterday);
+  const candidate = dates.length > 0 ? dates[dates.length - 1] : undefined;
+  if (!candidate) return null;
+
+  return lastGenerated === null || candidate > lastGenerated ? candidate : null;
+}
+
 /** Every rule, active first, for the 7.4 management list. */
 export async function readRecurringRules(db: SQLiteDatabase): Promise<RecurringRule[]> {
   return listRecurringRules(db);
@@ -287,22 +309,40 @@ export async function createRecurringRule(
 }
 
 /**
- * Replace a rule's editable fields. `last_generated` is untouched so already
- * generated entries are never repeated after an edit.
+ * Replace a rule's editable fields. `last_generated` is normally untouched so
+ * already generated entries are never repeated after an edit. The one exception
+ * is re-enabling a paused rule: the cursor advances past the paused period so
+ * the next generation does not replay it (decision 68). Today's occurrence, if
+ * any, stays due.
  */
 export async function updateRecurringRule(
   db: SQLiteDatabase,
   id: unknown,
   input: unknown,
+  today: string = todayIso(),
 ): Promise<RecurringMutationResult> {
   return guardWrite(async () => {
     const parsedId = recurringIdSchema.safeParse(id);
     if (!parsedId.success) return invalidIdResult();
 
+    const existing = await getRecurringRuleById(db, parsedId.data);
+    if (!existing) return notFoundResult();
+
     const validated = await validateInput(db, input);
     if (!validated.ok) return validated;
 
-    const changes = await updateRecurringRuleRow(db, parsedId.data, validated.data);
+    const advanceTo =
+      !existing.active && validated.data.active
+        ? resumeCursor(validated.data, existing.lastGenerated, today)
+        : null;
+
+    let changes = 0;
+    await db.withTransactionAsync(async () => {
+      changes = await updateRecurringRuleRow(db, parsedId.data, validated.data);
+      if (changes > 0 && advanceTo) {
+        await setRecurringRuleLastGenerated(db, parsedId.data, advanceTo);
+      }
+    });
     if (changes === 0) return notFoundResult();
 
     return { ok: true, data: { id: parsedId.data } };
@@ -314,6 +354,7 @@ export async function setRecurringRuleActive(
   db: SQLiteDatabase,
   id: unknown,
   active: unknown,
+  today: string = todayIso(),
 ): Promise<RecurringMutationResult> {
   return guardWrite(async () => {
     const parsedId = recurringIdSchema.safeParse(id);
@@ -325,7 +366,19 @@ export async function setRecurringRuleActive(
       };
     }
 
-    const changes = await setRecurringRuleActiveRow(db, parsedId.data, active);
+    const existing = await getRecurringRuleById(db, parsedId.data);
+    if (!existing) return notFoundResult();
+
+    const advanceTo =
+      active && !existing.active ? resumeCursor(existing, existing.lastGenerated, today) : null;
+
+    let changes = 0;
+    await db.withTransactionAsync(async () => {
+      changes = await setRecurringRuleActiveRow(db, parsedId.data, active);
+      if (changes > 0 && advanceTo) {
+        await setRecurringRuleLastGenerated(db, parsedId.data, advanceTo);
+      }
+    });
     if (changes === 0) return notFoundResult();
 
     return { ok: true, data: { id: parsedId.data } };

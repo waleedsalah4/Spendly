@@ -91,3 +91,11 @@ describe('queryKeys.tags', () => {
     expect(queryKeys.tags.detail(1)).not.toEqual(queryKeys.tags.detail(2));
   });
 });
+
+describe('queryKeys.recurring', () => {
+  it('keeps every rule read under one invalidatable prefix', () => {
+    expect(queryKeys.recurring.list[0]).toBe(queryKeys.recurring.all[0]);
+    expect(queryKeys.recurring.detail(1)[0]).toBe(queryKeys.recurring.all[0]);
+    expect(queryKeys.recurring.detail(1)).not.toEqual(queryKeys.recurring.detail(2));
+  });
+});

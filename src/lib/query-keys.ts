@@ -59,4 +59,12 @@ export const queryKeys = {
     /** One tag with its usage count, for the management edit screen. */
     detail: (id: number) => ['tags', 'detail', id] as const,
   },
+  recurring: {
+    /** Prefix for every recurring-rule read. */
+    all: ['recurring'] as const,
+    /** All rules, used by the Settings management list. */
+    list: ['recurring', 'list'] as const,
+    /** One rule, used by the edit screen. */
+    detail: (id: number) => ['recurring', 'detail', id] as const,
+  },
 } as const;
