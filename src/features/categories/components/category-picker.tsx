@@ -20,6 +20,11 @@ interface CategoryPickerProps {
   kind: CategoryKind;
   /** Show the inline create action. Defaults to false (read-only picker). */
   allowCreate?: boolean;
+  /**
+   * Show the "Uncategorized" (`null`) option. Defaults to true. Required-category
+   * callers such as the budget form pass false.
+   */
+  allowNull?: boolean;
   /** Label of the null option; filters pass "All categories". */
   nullLabel?: string;
   /** True while the category query is still loading. */
@@ -43,6 +48,7 @@ export function CategoryPicker({
   onSelect,
   kind,
   allowCreate = false,
+  allowNull = true,
   nullLabel,
   isPending = false,
   isError = false,
@@ -128,21 +134,24 @@ export function CategoryPicker({
                 </Pressable>
               ) : null}
 
-              <CategoryOption
-                label={nullLabel ?? t('common.uncategorized')}
-                color={colors.textSubtle}
-                selected={selectedId === null}
-                onPress={() => onSelect(null)}
-                first
-              />
+              {allowNull ? (
+                <CategoryOption
+                  label={nullLabel ?? t('common.uncategorized')}
+                  color={colors.textSubtle}
+                  selected={selectedId === null}
+                  onPress={() => onSelect(null)}
+                  first
+                />
+              ) : null}
 
-              {visible.map((group) => (
+              {visible.map((group, groupIndex) => (
                 <View key={group.parent.id}>
                   <CategoryOption
                     label={group.parent.name}
                     color={group.parent.color}
                     selected={selectedId === group.parent.id}
                     onPress={() => onSelect(group.parent.id)}
+                    first={groupIndex === 0 && !allowNull}
                   />
                   {group.children.map((child) => (
                     <CategoryOption
@@ -158,7 +167,7 @@ export function CategoryPicker({
               ))}
 
               {visible.length === 0 ? (
-                <View className="border-t border-border px-4 py-6">
+                <View className={`px-4 py-6 ${allowNull ? 'border-t border-border' : ''}`}>
                   <Text className="text-center text-sm font-medium text-text">
                     {hasQuery ? t('categories.noResults') : t('categories.emptyTitle')}
                   </Text>

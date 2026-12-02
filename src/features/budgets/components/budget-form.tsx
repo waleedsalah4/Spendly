@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -7,9 +7,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/controls';
 import { DateField } from '@/components/ui/date-field';
 import { canUpdateBudgetInPlace } from '@/domain/budgets';
 import { todayIso } from '@/domain/dates';
+import { CategoryPicker } from '@/features/categories/components/category-picker';
+import { useCategoryGroups } from '@/features/categories/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
 import { useFormatters } from '@/hooks/use-formatters';
 import { Spacing } from '@/lib/theme/tokens';
@@ -28,7 +31,7 @@ import {
 
 type BudgetFormValues = z.input<typeof budgetInputSchema>;
 
-const FORM_FIELDS = ['amountMinor', 'effectiveFrom'] as const;
+const FORM_FIELDS = ['scope', 'categoryId', 'period', 'amountMinor', 'effectiveFrom'] as const;
 
 type BudgetFormField = (typeof FORM_FIELDS)[number];
 
@@ -47,16 +50,16 @@ function blankValues(): BudgetFormValues {
 }
 
 /**
- * Prefill an existing overall budget. A historical snapshot starts its new
- * snapshot today so saving cannot rewrite an already-applied period; a row
- * effective today or later keeps its date and can be corrected in place.
+ * Prefill an existing budget. A historical snapshot starts its new snapshot
+ * today so saving cannot rewrite an already-applied period; a row effective
+ * today or later keeps its date and can be corrected in place.
  */
 function valuesFromBudget(budget: BudgetRow): BudgetFormValues {
   const today = todayIso();
   return {
-    scope: 'overall',
-    categoryId: null,
-    period: 'monthly',
+    scope: budget.scope,
+    categoryId: budget.categoryId,
+    period: budget.period,
     amountMinor: budget.amountMinor,
     effectiveFrom: budget.effectiveFrom >= today ? budget.effectiveFrom : today,
   };
@@ -64,18 +67,21 @@ function valuesFromBudget(budget: BudgetRow): BudgetFormValues {
 
 interface BudgetFormProps {
   mode: 'create' | 'edit';
-  /** Existing overall budget when editing. */
+  /** Existing budget when editing; the scope is fixed to its value. */
   initial?: BudgetRow;
   onSaved: () => void;
   onCancel: () => void;
 }
 
 /**
- * Create/edit form for the overall monthly budget (plan §5.11 / phase 5.3).
- * The form fixes scope and period, so only the amount and effective date are
- * editable. Saving an already-applied historical snapshot inserts a new row
- * instead of rewriting it; a snapshot effective today or later can be corrected
- * in place (decision 77).
+ * Create/edit form for a budget (plan §5.11 / phases 5.3–5.4). Overall budgets
+ * are monthly and have no category; category budgets are monthly or weekly and
+ * require an active expense category. The form fixes the scope when editing, so
+ * an existing row keeps its identity; create mode offers the scope choice.
+ *
+ * Saving an already-applied historical snapshot inserts a new row instead of
+ * rewriting it; a snapshot effective today or later can be corrected in place
+ * (decisions 77–78).
  */
 export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps) {
   const { t } = useTranslation();
@@ -83,6 +89,7 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
   const colors = useThemeColors();
   const create = useCreateBudget();
   const update = useUpdateBudget();
+  const categoryGroups = useCategoryGroups('expense');
 
   const editing = mode === 'edit' && initial !== undefined;
   const [formError, setFormError] = useState<string | null>(null);
@@ -92,11 +99,16 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
     handleSubmit,
     setError,
     clearErrors,
+    setValue,
     formState: { errors },
   } = useForm<BudgetFormValues, unknown, BudgetInput>({
     resolver: zodResolver(budgetInputSchema),
     defaultValues: editing && initial ? valuesFromBudget(initial) : blankValues(),
   });
+
+  const scope = useWatch({ control, name: 'scope' }) ?? 'overall';
+  const period = useWatch({ control, name: 'period' }) ?? 'monthly';
+  const isCategory = scope === 'category';
 
   const fieldError = (field: BudgetFormField): string | undefined => {
     const error = errors[field];
@@ -119,6 +131,13 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
   };
 
   const isPending = create.isPending || update.isPending;
+  const scopeSummary = isCategory
+    ? `${
+        editing && initial
+          ? (initial.categoryName ?? t('common.uncategorized'))
+          : t('budget.category')
+      } · ${t(`budget.period.${period}`)}`
+    : `${t('budget.overall')} · ${t('budget.period.monthly')}`;
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -136,6 +155,9 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
       if (editing && initial) {
         const prefill = valuesFromBudget(initial);
         if (
+          values.scope === prefill.scope &&
+          values.categoryId === prefill.categoryId &&
+          values.period === prefill.period &&
           values.amountMinor === prefill.amountMinor &&
           values.effectiveFrom === prefill.effectiveFrom
         ) {
@@ -183,9 +205,9 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
           automaticallyAdjustKeyboardInsets
         >
           <View className="gap-1 rounded-2xl bg-surface-raised px-4 py-3">
-            <Text className="text-xs font-semibold text-text-muted">
-              {t('budget.overall')} · {t('budget.period.monthly')}
-            </Text>
+            {editing ? (
+              <Text className="text-xs font-semibold text-text-muted">{scopeSummary}</Text>
+            ) : null}
             <Text className="text-sm text-text-muted">{t('budget.effectiveFromHint')}</Text>
             {editing && initial ? (
               <Text className="text-xs text-text-subtle">
@@ -194,7 +216,45 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
                 })}
               </Text>
             ) : null}
+            {editing && isCategory ? (
+              <Text className="text-xs text-text-subtle">{t('budget.identityFixedHint')}</Text>
+            ) : null}
           </View>
+
+          {!editing ? (
+            <View className="gap-1">
+              <Text className="text-sm font-medium text-text-muted">{t('budget.scope')}</Text>
+              <Controller
+                control={control}
+                name="scope"
+                render={({ field }) => (
+                  <Segmented
+                    options={[
+                      { value: 'overall', label: t('budget.scopeOverall') },
+                      { value: 'category', label: t('budget.scopeCategory') },
+                    ]}
+                    value={field.value}
+                    onChange={(next) => {
+                      field.onChange(next);
+                      if (next === 'overall') {
+                        setValue('categoryId', null, { shouldDirty: true });
+                        setValue('period', 'monthly', { shouldDirty: true });
+                        clearErrors('categoryId');
+                        clearErrors('period');
+                      }
+                    }}
+                  />
+                )}
+              />
+              {fieldError('scope') ? (
+                <Text className="text-xs text-danger">{fieldError('scope')}</Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {!editing && !isCategory ? (
+            <Text className="text-xs text-text-muted">{t('budget.overallMonthlyHint')}</Text>
+          ) : null}
 
           <Controller
             control={control}
@@ -212,6 +272,63 @@ export function BudgetForm({ mode, initial, onSaved, onCancel }: BudgetFormProps
               />
             )}
           />
+
+          {isCategory && !editing ? (
+            <>
+              <View className="gap-1">
+                <Controller
+                  control={control}
+                  name="categoryId"
+                  render={({ field }) => (
+                    <CategoryPicker
+                      groups={categoryGroups.data ?? []}
+                      selectedId={field.value ?? null}
+                      onSelect={(categoryId) => {
+                        field.onChange(categoryId);
+                        clearErrors('categoryId');
+                      }}
+                      kind="expense"
+                      allowCreate
+                      allowNull={false}
+                      title={t('budget.category')}
+                      isPending={categoryGroups.isPending}
+                      isError={categoryGroups.isError}
+                      onRetry={() => void categoryGroups.refetch()}
+                    />
+                  )}
+                />
+                {fieldError('categoryId') ? (
+                  <Text className="text-xs text-danger">{fieldError('categoryId')}</Text>
+                ) : null}
+              </View>
+
+              <View className="gap-1">
+                <Text className="text-sm font-medium text-text-muted">
+                  {t('budget.periodLabel')}
+                </Text>
+                <Controller
+                  control={control}
+                  name="period"
+                  render={({ field }) => (
+                    <Segmented
+                      options={[
+                        { value: 'monthly', label: t('budget.period.monthly') },
+                        { value: 'weekly', label: t('budget.period.weekly') },
+                      ]}
+                      value={field.value}
+                      onChange={(next) => {
+                        field.onChange(next);
+                        clearErrors('period');
+                      }}
+                    />
+                  )}
+                />
+                {fieldError('period') ? (
+                  <Text className="text-xs text-danger">{fieldError('period')}</Text>
+                ) : null}
+              </View>
+            </>
+          ) : null}
 
           <Controller
             control={control}

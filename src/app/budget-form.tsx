@@ -19,9 +19,10 @@ function parseBudgetId(value: string): number | null {
 }
 
 /**
- * Modal shell for the overall-budget form (phase 5.3). A missing id opens the
- * create form; an id opens the existing overall budget, and a category budget or
- * unknown id is reported as not found because category editing is phase 5.4.
+ * Modal shell for the budget form (phases 5.3–5.4). A missing id opens the
+ * create form with the scope choice; an id opens the existing overall or
+ * category budget. Unknown ids and malformed parameters are reported as not
+ * found.
  */
 export default function BudgetFormScreen() {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export default function BudgetFormScreen() {
   };
 
   const title = editing ? t('budget.editTitle') : t('budget.newTitle');
-  const canEdit = editing && budget.data?.scope === 'overall';
+  const canEdit = editing && budget.data != null;
 
   let centered: ReactNode = null;
   if (editing && id === null) {

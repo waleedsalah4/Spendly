@@ -604,6 +604,34 @@ describe('updateBudget', () => {
     expect(fake.updates[0]?.sql).not.toContain('DELETE');
   });
 
+  it('updates a category budget without changing its category or period', async () => {
+    const categoryBudget: FakeBudget = {
+      id: 2,
+      scope: 'category',
+      categoryId: 1,
+      period: 'weekly',
+      amountMinor: 3000,
+      effectiveFrom: '2026-12-01',
+    };
+    const { fake, db } = setup([categoryBudget]);
+
+    await expect(
+      updateBudget(db, 2, {
+        scope: 'category',
+        categoryId: 1,
+        period: 'weekly',
+        amountMinor: 4000,
+        effectiveFrom: '2026-12-01',
+      }),
+    ).resolves.toEqual({ ok: true, data: { id: 2 } });
+
+    expect(fake.budgets[0]).toMatchObject({
+      categoryId: 1,
+      period: 'weekly',
+      amountMinor: 4000,
+    });
+  });
+
   it('reports an invalid or unknown id as a typed error', async () => {
     const invalid = setup([OVERALL]);
     await expect(updateBudget(invalid.db, 0, VALID)).resolves.toEqual({

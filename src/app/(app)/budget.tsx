@@ -15,9 +15,9 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { useSettingsStore } from '@/stores/settings-store';
 
 /**
- * Budget tab (plan §5.11 / phases 5.1–5.3). Shows the current custom month's
- * spending context and the active budget list, with the overall-budget form as a
- * modal. Category-budget editing arrives in 5.4 and month widgets in 5.5.
+ * Budget tab (plan §5.11 / phases 5.1–5.4). Shows the current custom month's
+ * spending context and the active budget list, with the budget form as a modal
+ * for overall and category budgets. Month widgets arrive in 5.5.
  */
 function openBudgetForm(id?: number) {
   router.push(
@@ -83,7 +83,7 @@ export default function BudgetScreen() {
         isError={budgets.isError}
         onRetry={() => void budgets.refetch()}
         onCreate={() => openBudgetForm()}
-        onEditOverall={openBudgetForm}
+        onEditBudget={openBudgetForm}
       />
     </Screen>
   );

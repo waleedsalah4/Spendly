@@ -16,11 +16,11 @@ interface BudgetCardProps {
 }
 
 /**
- * One active budget (plan §5.11 / phases 5.2–5.3): name, cadence and range,
+ * One active budget (plan §5.11 / phases 5.2–5.4): name, cadence and range,
  * status, spent against the amount, a progress bar, and the remaining/overage
  * figure. The near-limit threshold already arrived through the service, so this
- * card only renders the state it was given. The overall card is pressable and
- * exposes the edit form; category cards stay static until phase 5.4.
+ * card only renders the state it was given. With `onPress` the card opens the
+ * edit form for either an overall or a category budget.
  */
 export function BudgetCard({ budget, onPress }: BudgetCardProps) {
   const { t } = useTranslation();

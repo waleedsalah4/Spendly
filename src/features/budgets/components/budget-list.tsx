@@ -16,15 +16,15 @@ interface BudgetListProps {
   onRetry?: () => void;
   /** Opens the create form; present once the 5.3 form exists. */
   onCreate?: () => void;
-  /** Opens the edit form for the overall budget only (category editing is 5.4). */
-  onEditOverall?: (id: number) => void;
+  /** Opens the edit form for any budget. */
+  onEditBudget?: (id: number) => void;
 }
 
 /**
- * The current period's active budgets (plan §5.11 / phases 5.2–5.3).
+ * The current period's active budgets (plan §5.11 / phases 5.2–5.4).
  * Presentational: the screen owns the query. Loading, failure, and the no-budget
  * state each get an explicit card so an empty list is never mistaken for zero
- * spending. The overall card opens the edit form; category editing is 5.4.
+ * spending. Every card opens the edit form.
  */
 export function BudgetList({
   budgets,
@@ -32,7 +32,7 @@ export function BudgetList({
   isError = false,
   onRetry,
   onCreate,
-  onEditOverall,
+  onEditBudget,
 }: BudgetListProps) {
   const { t } = useTranslation();
 
@@ -82,9 +82,7 @@ export function BudgetList({
         <BudgetCard
           key={budget.id}
           budget={budget}
-          onPress={
-            budget.scope === 'overall' && onEditOverall ? () => onEditOverall(budget.id) : undefined
-          }
+          onPress={onEditBudget ? () => onEditBudget(budget.id) : undefined}
         />
       ))}
     </View>
