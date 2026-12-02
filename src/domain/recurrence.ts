@@ -125,3 +125,70 @@ export function getDueDates(
 
   return dates;
 }
+
+/** The entry fields a generated occurrence copies from its rule. */
+export type RecurringEntryKind = 'expense' | 'income';
+
+/**
+ * A rule as the generator sees it. The database row satisfies this shape, but
+ * the engine deliberately depends on the fields, not on the repository type.
+ */
+export interface RecurringRuleSource extends RecurrenceSpec {
+  id: number;
+  kind: RecurringEntryKind;
+  amountMinor: number;
+  description: string;
+  categoryId: number | null;
+  /** Last date already turned into an entry, or null when none exists. */
+  lastGenerated: string | null;
+  active: boolean;
+}
+
+/** One entry the generator says should exist, ready for phase 7.3 to insert. */
+export interface GeneratedRecurringEntry {
+  ruleId: number;
+  kind: RecurringEntryKind;
+  amountMinor: number;
+  description: string;
+  categoryId: number | null;
+  /** Local `YYYY-MM-DD`, the generated entry's date. */
+  date: string;
+}
+
+/**
+ * The pure generation engine (plan §5.12 / phase 7.2): every entry that should
+ * exist after each rule's `lastGenerated` and up to `upToDate` (inclusive).
+ *
+ * Only active rules generate. An inactive rule contributes nothing, so a paused
+ * rule never inserts entries for the paused period; phase 7.4 advances
+ * `last_generated` when a rule is re-enabled so resuming does not backfill.
+ *
+ * The result is never mutated and is ordered by date, then by rule id, so a
+ * caller inserting it in order sees the same stable sequence in tests and in
+ * the database. Calling again after each rule's `lastGenerated` has advanced to
+ * its last generated date returns an empty list — the engine itself keeps no
+ * state, so that idempotency comes from the stored `last_generated` (phase 7.3).
+ */
+export function generateDue(
+  rules: readonly RecurringRuleSource[],
+  upToDate: string,
+): GeneratedRecurringEntry[] {
+  const entries: GeneratedRecurringEntry[] = [];
+
+  for (const rule of rules) {
+    if (!rule.active) continue;
+
+    for (const date of getDueDates(rule, rule.lastGenerated, upToDate)) {
+      entries.push({
+        ruleId: rule.id,
+        kind: rule.kind,
+        amountMinor: rule.amountMinor,
+        description: rule.description,
+        categoryId: rule.categoryId,
+        date,
+      });
+    }
+  }
+
+  return entries.sort((a, b) => a.date.localeCompare(b.date) || a.ruleId - b.ruleId);
+}
