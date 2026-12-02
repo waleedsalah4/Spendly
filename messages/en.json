@@ -322,6 +322,26 @@
     "spent": "Spent",
     "remaining": "Remaining"
   },
+  "budgets": {
+    "errors": {
+      "invalid": "Check the highlighted field.",
+      "scope": "Choose an overall or category budget.",
+      "period": "Choose a monthly or weekly budget.",
+      "overallPeriod": "The overall budget must be monthly.",
+      "amount": "Enter a valid amount.",
+      "amountPositive": "Amount must be greater than zero.",
+      "date": "Choose a valid start date.",
+      "dateFormat": "Use the date format YYYY-MM-DD.",
+      "category": "Choose a valid category.",
+      "categoryRequired": "Choose a category for this budget.",
+      "categoryNotAllowed": "An overall budget cannot have a category.",
+      "categoryNotFound": "This category no longer exists.",
+      "categoryKind": "Budgets can only track expense categories.",
+      "id": "Invalid budget.",
+      "notFound": "This budget no longer exists.",
+      "unexpected": "Could not save the budget. Please try again."
+    }
+  },
   "reports": {
     "title": "Reports",
     "thisMonth": "This month",
