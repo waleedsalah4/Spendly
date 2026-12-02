@@ -33,6 +33,7 @@ interface SearchDbRow {
   category_id: number | null;
   category_name: string | null;
   category_color: string | null;
+  recurring_id: number | null;
   tags: string | null;
 }
 
@@ -95,6 +96,7 @@ export async function getSearchCandidates(
        t.description,
        t.note,
        t.category_id,
+       t.recurring_id,
        c.name AS category_name,
        c.color AS category_color,
        (
@@ -120,6 +122,7 @@ export async function getSearchCandidates(
     categoryId: row.category_id,
     categoryName: row.category_name,
     categoryColor: row.category_color,
+    recurringId: row.recurring_id ?? null,
     tags: row.tags ? row.tags.split(TAG_SEPARATOR) : [],
   }));
 }

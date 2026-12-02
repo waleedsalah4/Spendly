@@ -114,6 +114,7 @@ describe('readDayEntries', () => {
         category_id: 4,
         category_name: 'Coffee',
         category_color: '#b45309',
+        recurring_id: 3,
       },
       {
         id: 8,
@@ -137,6 +138,7 @@ describe('readDayEntries', () => {
         categoryId: 4,
         categoryName: 'Coffee',
         categoryColor: '#b45309',
+        recurringId: 3,
       },
       {
         id: 8,
@@ -147,6 +149,7 @@ describe('readDayEntries', () => {
         categoryId: null,
         categoryName: null,
         categoryColor: null,
+        recurringId: null,
       },
     ]);
     expect(fake.calls[0]?.params).toEqual(['2026-11-18', '2026-11-18']);
@@ -180,6 +183,7 @@ describe('readPeriodEntries', () => {
         categoryId: 2,
         categoryName: 'Food',
         categoryColor: '#0f766e',
+        recurringId: null,
       },
     ]);
     expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30']);
@@ -203,6 +207,7 @@ describe('readTransaction', () => {
       description: 'Freelance',
       note: 'Invoice 12',
       category_id: 4,
+      recurring_id: 12,
     });
 
     await expect(readTransaction(db, 7)).resolves.toEqual({
@@ -213,6 +218,7 @@ describe('readTransaction', () => {
       description: 'Freelance',
       note: 'Invoice 12',
       categoryId: 4,
+      recurringId: 12,
       tagIds: [],
     });
     expect(fake.calls[0]?.params).toEqual([7]);

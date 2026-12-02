@@ -26,7 +26,7 @@ export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
   const category = entry.categoryName ?? t('common.uncategorized');
   const amount = f.signedMoney(isExpense ? -entry.amountMinor : entry.amountMinor);
   const date = showDate ? f.longDate(entry.date) : undefined;
-  const label = entry.description
+  const baseLabel = entry.description
     ? t(showDate ? 'entry.rowLabelDated' : 'entry.rowLabel', {
         date,
         description,
@@ -38,6 +38,8 @@ export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
         category,
         amount,
       });
+  const recurring = entry.recurringId !== null;
+  const label = recurring ? t('entry.recurringRowLabel', { label: baseLabel }) : baseLabel;
 
   return (
     <Pressable
@@ -62,6 +64,12 @@ export function EntryRow({ entry, onPress, showDate = false }: EntryRowProps) {
           <Text className="flex-1 text-xs text-text-muted" numberOfLines={1}>
             {category}
           </Text>
+          {recurring ? (
+            <View className="flex-row items-center gap-0.5">
+              <Icon name="repeat" size={11} color={colors.primary} />
+              <Text className="text-xs font-medium text-primary">{t('entry.recurring')}</Text>
+            </View>
+          ) : null}
           {showDate ? (
             <Text className="text-xs text-text-subtle">{f.shortDateWithYear(entry.date)}</Text>
           ) : null}

@@ -29,6 +29,8 @@ export interface TransactionListItem {
   categoryId: number | null;
   categoryName: string | null;
   categoryColor: string | null;
+  /** Set when a recurring rule generated this entry (phase 7.5). */
+  recurringId: number | null;
 }
 
 /** Every editable field of one entry, used to prefill the edit form. */
@@ -40,6 +42,8 @@ export interface TransactionDetail {
   description: string;
   note: string | null;
   categoryId: number | null;
+  /** Set when a recurring rule generated this entry; editing keeps the link. */
+  recurringId: number | null;
 }
 
 export interface CategoryBreakdownItem {
@@ -89,6 +93,7 @@ interface TransactionDbRow {
   category_id: number | null;
   category_name: string | null;
   category_color: string | null;
+  recurring_id: number | null;
 }
 
 interface TransactionDetailRow {
@@ -99,6 +104,7 @@ interface TransactionDetailRow {
   description: string;
   note: string | null;
   category_id: number | null;
+  recurring_id: number | null;
 }
 
 interface BreakdownDbRow {
@@ -177,6 +183,7 @@ export async function getPeriodTransactions(
        t.date,
        t.description,
        t.category_id,
+       t.recurring_id,
        c.name AS category_name,
        c.color AS category_color
      FROM transactions t
@@ -196,6 +203,7 @@ export async function getPeriodTransactions(
     categoryId: row.category_id,
     categoryName: row.category_name,
     categoryColor: row.category_color,
+    recurringId: row.recurring_id ?? null,
   }));
 }
 
@@ -205,7 +213,7 @@ export async function getTransactionById(
   id: number,
 ): Promise<TransactionDetail | null> {
   const row = await db.getFirstAsync<TransactionDetailRow>(
-    `SELECT id, kind, amount_minor, date, description, note, category_id
+    `SELECT id, kind, amount_minor, date, description, note, category_id, recurring_id
      FROM transactions
      WHERE id = ?`,
     id,
@@ -220,6 +228,7 @@ export async function getTransactionById(
     description: row.description,
     note: row.note,
     categoryId: row.category_id,
+    recurringId: row.recurring_id ?? null,
   };
 }
 

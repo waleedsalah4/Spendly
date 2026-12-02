@@ -31,6 +31,7 @@ const COFFEE_ROW = {
   category_id: 5,
   category_name: 'Coffee',
   category_color: '#0e7a63',
+  recurring_id: 9,
   tags: 'morning\u001fwork',
 };
 
@@ -51,6 +52,7 @@ describe('searchTransactions', () => {
         categoryId: 5,
         categoryName: 'Coffee',
         categoryColor: '#0e7a63',
+        recurringId: 9,
         tags: ['morning', 'work'],
       },
     ]);
@@ -100,17 +102,7 @@ describe('searchTransactions', () => {
     expect(call?.sql).toContain('t.amount_minor >= ?');
     expect(call?.sql).toContain('t.amount_minor <= ?');
     expect(call?.sql).toContain('tt.tag_id IN (?, ?)');
-    expect(call?.params).toEqual([
-      '2026-12-01',
-      '2026-12-31',
-      'income',
-      4,
-      4,
-      100,
-      5000,
-      2,
-      3,
-    ]);
+    expect(call?.params).toEqual(['2026-12-01', '2026-12-31', 'income', 4, 4, 100, 5000, 2, 3]);
   });
 
   it('dedupes tag ids before building the SQL placeholders', async () => {

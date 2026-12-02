@@ -22,6 +22,7 @@ import { Segmented } from '@/components/ui/controls';
 import { DateField } from '@/components/ui/date-field';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { Icon } from '@/components/ui/icon';
 import { todayIso } from '@/domain/dates';
 import { CategoryPicker } from '@/features/categories/components/category-picker';
 import { useCategoryGroups } from '@/features/categories/hooks';
@@ -367,6 +368,13 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
           keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
           automaticallyAdjustKeyboardInsets
         >
+          {isEditing && detail.data?.recurringId != null ? (
+            <View className="flex-row items-start gap-2 rounded-2xl bg-surface-raised px-4 py-3">
+              <Icon name="repeat" size={16} color={colors.textMuted} />
+              <Text className="flex-1 text-xs text-text-muted">{t('entry.recurringNote')}</Text>
+            </View>
+          ) : null}
+
           <View className="gap-1">
             <Text className="text-sm font-medium text-text-muted">{t('entry.kind')}</Text>
             <Controller
