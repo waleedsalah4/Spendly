@@ -104,3 +104,26 @@ export function getBudgetPeriod(
     ? getMonthPeriod(date, settings.monthStartDay ?? 1)
     : getWeekPeriod(date, settings.weekStartDay ?? 0);
 }
+
+export interface MonthBudgetReference {
+  /** Day used to select the effective row and its monthly range. */
+  referenceDate: string;
+  /** Future months have no spending yet, so the month widget is hidden. */
+  isFuture: boolean;
+}
+
+/**
+ * Effective-budget reference for the Reports month view (plan §5.7 / phase 5.5).
+ * A closed month is evaluated at its last day, so its historical budget is the
+ * one in force when the month ended. The current month is evaluated today, which
+ * keeps a budget dated later in the month from appearing early. A future month
+ * has nothing to report and is flagged so the caller can hide the widget.
+ */
+export function getMonthBudgetReference(month: DatePeriod, today: string): MonthBudgetReference {
+  if (month.start > today) return { referenceDate: today, isFuture: true };
+
+  return {
+    referenceDate: month.end < today ? month.end : today,
+    isFuture: false,
+  };
+}

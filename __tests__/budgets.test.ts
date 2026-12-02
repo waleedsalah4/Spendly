@@ -1,6 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { getBudgetPeriod, getBudgetProgress, canUpdateBudgetInPlace } from '@/domain/budgets';
+import {
+  canUpdateBudgetInPlace,
+  getBudgetPeriod,
+  getBudgetProgress,
+  getMonthBudgetReference,
+} from '@/domain/budgets';
 
 describe('getBudgetProgress', () => {
   it('is under while spending stays below the default 80% threshold', () => {
@@ -82,6 +87,40 @@ describe('canUpdateBudgetInPlace', () => {
     expect(canUpdateBudgetInPlace('2026-12-01', '2026-12-01', '2026-12-02')).toBe(false);
     expect(canUpdateBudgetInPlace('2026-12-20', '2026-12-21', '2026-12-02')).toBe(false);
     expect(canUpdateBudgetInPlace('2026-12-01', '2026-12-02', '2026-12-02')).toBe(false);
+  });
+});
+
+describe('getMonthBudgetReference', () => {
+  const TODAY = '2026-11-15';
+
+  it('evaluates a closed month at its last day', () => {
+    expect(getMonthBudgetReference({ start: '2026-10-01', end: '2026-10-31' }, TODAY)).toEqual({
+      referenceDate: '2026-10-31',
+      isFuture: false,
+    });
+  });
+
+  it('evaluates the current month today and hides future months', () => {
+    expect(getMonthBudgetReference({ start: '2026-11-01', end: '2026-11-30' }, TODAY)).toEqual({
+      referenceDate: TODAY,
+      isFuture: false,
+    });
+
+    expect(getMonthBudgetReference({ start: '2026-12-01', end: '2026-12-31' }, TODAY)).toEqual({
+      referenceDate: TODAY,
+      isFuture: true,
+    });
+  });
+
+  it('treats a month containing today as current at both boundaries', () => {
+    expect(getMonthBudgetReference({ start: TODAY, end: '2026-11-30' }, TODAY)).toEqual({
+      referenceDate: TODAY,
+      isFuture: false,
+    });
+    expect(getMonthBudgetReference({ start: '2026-11-01', end: TODAY }, TODAY)).toEqual({
+      referenceDate: TODAY,
+      isFuture: false,
+    });
   });
 });
 

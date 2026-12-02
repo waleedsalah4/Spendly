@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next';
 
 import { Screen } from '@/components/ui/screen';
 import { addDaysIso, parseIsoDate, todayIso } from '@/domain/dates';
+import { getMonthBudgetReference } from '@/domain/budgets';
 import { getMonthPeriod, getWeekPeriod, type DatePeriod } from '@/domain/periods';
 import { setRangeEnd, setRangeStart } from '@/domain/range';
 import { getYearMonths, getYearPeriod, summarizeYearMonths, sumYearMonths } from '@/domain/year';
+import { BudgetMonthCard } from '@/features/budgets/components/budget-month-card';
+import { useActiveBudgets } from '@/features/budgets/hooks';
 import { BreakdownList } from '@/features/reports/breakdown-list';
 import { PeriodSwitcher, type PeriodView } from '@/features/reports/period-switcher';
 import { RangeSection } from '@/features/reports/range-section';
@@ -160,6 +163,10 @@ function MonthSection({
   const breakdown = useCategoryBreakdown(month);
   const totalSpent = totals.data?.expenseMinor ?? 0;
 
+  const today = todayIso();
+  const { referenceDate, isFuture } = getMonthBudgetReference(month, today);
+  const budgets = useActiveBudgets(referenceDate, { enabled: !isFuture });
+
   return (
     <>
       <TotalCard
@@ -180,6 +187,14 @@ function MonthSection({
         actionLabel={t('reports.filterFromHere')}
         onPressAction={() => openFilteredSearch(month)}
       />
+      {isFuture ? null : (
+        <BudgetMonthCard
+          budgets={budgets.data ?? []}
+          isPending={budgets.isPending}
+          isError={budgets.isError}
+          onRetry={() => void budgets.refetch()}
+        />
+      )}
       <BreakdownList
         rows={breakdown.data ?? []}
         totalMinor={totalSpent}

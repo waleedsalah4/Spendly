@@ -34,7 +34,10 @@ export { BUDGET_ERROR_KEYS, budgetInputSchema, budgetMessageKeyFor } from '@/ser
  */
 
 /** Active budgets for the current period. */
-export function useActiveBudgets(referenceDate: string = todayIso()) {
+export function useActiveBudgets(
+  referenceDate: string = todayIso(),
+  options: { enabled?: boolean } = {},
+) {
   const db = useSQLiteContext();
   const monthStartDay = useSettingsStore((state) => state.monthStartDay);
   const weekStartDay = useSettingsStore((state) => state.weekStartDay);
@@ -54,6 +57,7 @@ export function useActiveBudgets(referenceDate: string = todayIso()) {
         weekStartDay,
         nearLimitPercent,
       }),
+    enabled: options.enabled ?? true,
   });
 }
 

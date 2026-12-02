@@ -322,6 +322,7 @@
     "spent": "Spent",
     "remaining": "Remaining",
     "overall": "Overall budget",
+    "progressTitle": "Budget progress",
     "category": "Category",
     "scope": "Budget type",
     "scopeOverall": "Overall",
