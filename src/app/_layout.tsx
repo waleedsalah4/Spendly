@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DATABASE_NAME, initializeDatabase } from '@/db';
+import { useRecurringGeneration } from '@/features/recurring/hooks';
 import { useDirection } from '@/hooks/use-direction';
 import i18n, { initI18n, type Direction } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
@@ -64,6 +65,8 @@ function AppShell() {
   const direction = useDirection();
   const colors = useThemeColors();
   const { colorScheme } = useColorScheme();
+
+  useRecurringGeneration();
 
   useEffect(() => {
     void hydrateSettings(db);

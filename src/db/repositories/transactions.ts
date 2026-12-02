@@ -62,6 +62,11 @@ export interface TransactionWriteInput {
   categoryId: number | null;
 }
 
+/** A generated entry, linked to the rule that produced it (phase 7.3). */
+export interface GeneratedTransactionWriteInput extends TransactionWriteInput {
+  recurringId: number;
+}
+
 interface TotalsRow {
   expense_minor: number | null;
   income_minor: number | null;
@@ -257,16 +262,20 @@ export async function countTransactions(db: SQLiteDatabase): Promise<number> {
   return row?.count ?? 0;
 }
 
-/** Insert one transaction and return its generated id. */
-export async function insertTransaction(
+/**
+ * Insert one transaction row. `recurringId` is null for a manual entry and the
+ * generating rule's id for an entry created by phase 7.3.
+ */
+async function insertTransactionRow(
   db: SQLiteDatabase,
   input: TransactionWriteInput,
   now: string,
+  recurringId: number | null,
 ): Promise<number> {
   const result = await db.runAsync(
     `INSERT INTO transactions
-       (kind, amount_minor, date, description, note, category_id, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       (kind, amount_minor, date, description, note, category_id, created_at, updated_at, recurring_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     input.kind,
     input.amountMinor,
     input.date,
@@ -275,8 +284,27 @@ export async function insertTransaction(
     input.categoryId,
     now,
     now,
+    recurringId,
   );
   return result.lastInsertRowId;
+}
+
+/** Insert one manual entry and return its generated id. */
+export async function insertTransaction(
+  db: SQLiteDatabase,
+  input: TransactionWriteInput,
+  now: string,
+): Promise<number> {
+  return insertTransactionRow(db, input, now, null);
+}
+
+/** Insert one recurring-generated entry, keeping its rule link for 7.5. */
+export async function insertGeneratedTransaction(
+  db: SQLiteDatabase,
+  input: GeneratedTransactionWriteInput,
+  now: string,
+): Promise<number> {
+  return insertTransactionRow(db, input, now, input.recurringId);
 }
 
 /**

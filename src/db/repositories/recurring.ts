@@ -5,9 +5,9 @@ import type { RecurrenceFrequency } from '@/domain/recurrence';
 import type { TransactionKind } from './transactions';
 
 /**
- * Recurring rule reads and writes (plan §5.12 / phase 7.1). The table already
- * exists in schema v1, so these functions add no migration. Generation itself
- * arrives in phase 7.2/7.3; this layer stores and reads the rules.
+ * Recurring rule reads and writes (plan §5.12 / phases 7.1–7.3). The table
+ * already exists in schema v1, so these functions add no migration. Generation
+ * is the pure engine in `domain/recurrence.ts` plus the app-open service.
  */
 
 export interface RecurringRule {
@@ -180,6 +180,24 @@ export async function setRecurringRuleActive(
   const result = await db.runAsync(
     'UPDATE recurring_rules SET active = ? WHERE id = ?',
     active ? 1 : 0,
+    id,
+  );
+  return result.changes;
+}
+
+/**
+ * Record the last date the generator turned into an entry (phase 7.3). Call
+ * inside the generation transaction so entries and their cursor commit
+ * together; a crash cannot leave entries generated but still due.
+ */
+export async function setRecurringRuleLastGenerated(
+  db: SQLiteDatabase,
+  id: number,
+  date: string,
+): Promise<number> {
+  const result = await db.runAsync(
+    'UPDATE recurring_rules SET last_generated = ? WHERE id = ?',
+    date,
     id,
   );
   return result.changes;

@@ -8,16 +8,19 @@ import {
   insertRecurringRule,
   listRecurringRules,
   setRecurringRuleActive as setRecurringRuleActiveRow,
+  setRecurringRuleLastGenerated,
   updateRecurringRule as updateRecurringRuleRow,
   type RecurringRule,
 } from '@/db/repositories/recurring';
-import { isValidIsoDate } from '@/domain/dates';
+import { insertGeneratedTransaction } from '@/db/repositories/transactions';
+import { isValidIsoDate, todayIso } from '@/domain/dates';
+import { generateDue } from '@/domain/recurrence';
 
 /**
- * Recurring-rule use cases (plan §5.12 / phase 7.1). Rules describe an entry to
- * repeat; generation is a separate pure engine (phase 7.2) run on app open
- * (phase 7.3). Validation mirrors transactions: money is integer piastres, the
- * category must exist and match the kind, and dates are real local calendar
+ * Recurring-rule use cases (plan §5.12 / phases 7.1–7.3). Rules describe an
+ * entry to repeat; generation is a separate pure engine (phase 7.2) run on app
+ * open (phase 7.3). Validation mirrors transactions: money is integer piastres,
+ * the category must exist and match the kind, and dates are real local calendar
  * days.
  */
 
@@ -75,6 +78,15 @@ export interface RecurringValidationError {
 
 export type RecurringMutationResult =
   { ok: true; data: { id: number } } | { ok: false; errors: RecurringValidationError[] };
+
+/** How many entries an app-open generation run inserted. */
+export interface RecurringGenerationSummary {
+  created: number;
+}
+
+export type RecurringGenerationResult =
+  | { ok: true; data: RecurringGenerationSummary }
+  | { ok: false; errors: RecurringValidationError[] };
 
 interface ValidationIssue {
   code: string;
@@ -190,6 +202,74 @@ export async function readRecurringRule(
 ): Promise<RecurringRule | null> {
   if (!recurringIdSchema.safeParse(id).success) return null;
   return getRecurringRuleById(db, id);
+}
+
+/**
+ * The app-open generation run (plan §5.12 / phase 7.3). Reads every rule inside
+ * one transaction, asks the pure engine which entries are due up to `upToDate`,
+ * inserts them, and advances each rule's `last_generated` to its latest inserted
+ * date. The rules are read inside the transaction so two runs cannot both see an
+ * old cursor; entries and cursors commit or roll back together.
+ *
+ * The date defaults to today and can be passed explicitly by tests. An
+ * inactive rule contributes nothing (decision 68).
+ */
+export async function generateRecurringEntries(
+  db: SQLiteDatabase,
+  upToDate: string = todayIso(),
+): Promise<RecurringGenerationResult> {
+  try {
+    if (!isValidIsoDate(upToDate)) {
+      return {
+        ok: false,
+        errors: [{ field: 'upToDate', messageKey: RECURRING_ERROR_KEYS.date }],
+      };
+    }
+
+    const now = new Date().toISOString();
+    let created = 0;
+
+    await db.withTransactionAsync(async () => {
+      const rules = await listRecurringRules(db);
+      const entries = generateDue(rules, upToDate);
+      if (entries.length === 0) return;
+
+      const lastByRule = new Map<number, string>();
+      for (const entry of entries) {
+        const previous = lastByRule.get(entry.ruleId);
+        if (!previous || entry.date > previous) lastByRule.set(entry.ruleId, entry.date);
+      }
+
+      for (const entry of entries) {
+        await insertGeneratedTransaction(
+          db,
+          {
+            kind: entry.kind,
+            amountMinor: entry.amountMinor,
+            date: entry.date,
+            description: entry.description,
+            note: null,
+            categoryId: entry.categoryId,
+            recurringId: entry.ruleId,
+          },
+          now,
+        );
+      }
+
+      for (const [ruleId, lastDate] of lastByRule) {
+        await setRecurringRuleLastGenerated(db, ruleId, lastDate);
+      }
+
+      created = entries.length;
+    });
+
+    return { ok: true, data: { created } };
+  } catch {
+    return {
+      ok: false,
+      errors: [{ field: 'form', messageKey: RECURRING_ERROR_KEYS.unexpected }],
+    };
+  }
 }
 
 /** Validate and insert one rule. */
