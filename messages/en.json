@@ -316,11 +316,25 @@
   "budget": {
     "title": "Budget",
     "emptyTitle": "No budget yet",
-    "emptyBody": "Set a monthly budget to track how much of it you have used.",
+    "emptyBody": "Set an overall or category budget to track how much of it you have used.",
     "create": "Create budget",
     "thisMonth": "This month",
     "spent": "Spent",
-    "remaining": "Remaining"
+    "remaining": "Remaining",
+    "overall": "Overall budget",
+    "yourBudgets": "Your budgets",
+    "period": {
+      "monthly": "Monthly",
+      "weekly": "Weekly"
+    },
+    "status": {
+      "under": "On track",
+      "near": "Near limit",
+      "over": "Over budget"
+    },
+    "spentOf": "{{spent}} of {{amount}}",
+    "percentUsed": "{{percent}}% used",
+    "overBy": "Over by"
   },
   "budgets": {
     "errors": {

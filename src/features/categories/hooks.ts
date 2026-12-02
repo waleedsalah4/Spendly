@@ -95,6 +95,7 @@ function useInvalidateCategories() {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.categories.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
       ]);
     },
@@ -103,8 +104,9 @@ function useInvalidateCategories() {
 }
 
 /**
- * Create one category. A successful write invalidates every category read and
- * the Settings counts; a rejected write changes no data, so it does not refetch.
+ * Create one category. A successful write invalidates every category read,
+ * active budgets (their cards show category names and colours), and the Settings
+ * counts; a rejected write changes no data, so it does not refetch.
  */
 export function useCreateCategory() {
   const db = useSQLiteContext();

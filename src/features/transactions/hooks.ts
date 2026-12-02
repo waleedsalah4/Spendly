@@ -111,9 +111,10 @@ export function useTransaction(id: number | null) {
 
 /**
  * One invalidation point for every entry write. `transactions.all` is the
- * prefix for day lists, totals, and breakdowns; the Settings counts also read
- * the entry table, so they are cleared in the same pass. Validation failures
- * are typed results, not thrown errors, and do not change stored data.
+ * prefix for day lists, totals, and breakdowns; budgets spend from the same
+ * table, and the Settings counts also read it, so all three are cleared in the
+ * same pass. Validation failures are typed results, not thrown errors, and do
+ * not change stored data.
  */
 function useInvalidateAfterTransactionWrite() {
   const queryClient = useQueryClient();
@@ -124,6 +125,7 @@ function useInvalidateAfterTransactionWrite() {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
       ]);
     },

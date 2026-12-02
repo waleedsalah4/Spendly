@@ -49,6 +49,7 @@ async function generateNow(db: SQLiteDatabase, queryClient: QueryClient): Promis
 
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
     ]);
   } catch {

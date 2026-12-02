@@ -64,7 +64,8 @@ describe('queryKeys.transactions', () => {
   });
 });
 
-describe('queryKeys.categories', () => {  it('shares one prefix and separates the two kinds', () => {
+describe('queryKeys.categories', () => {
+  it('shares one prefix and separates the two kinds', () => {
     expect(queryKeys.categories.list('expense')[0]).toBe(queryKeys.categories.all[0]);
     expect(queryKeys.categories.list('expense')).not.toEqual(queryKeys.categories.list('income'));
   });
@@ -97,5 +98,18 @@ describe('queryKeys.recurring', () => {
     expect(queryKeys.recurring.list[0]).toBe(queryKeys.recurring.all[0]);
     expect(queryKeys.recurring.detail(1)[0]).toBe(queryKeys.recurring.all[0]);
     expect(queryKeys.recurring.detail(1)).not.toEqual(queryKeys.recurring.detail(2));
+  });
+});
+
+describe('queryKeys.budgets', () => {
+  it('keeps active budgets under one prefix and separates day/settings shapes', () => {
+    const current = queryKeys.budgets.active('2026-12-02', 1, 6, 80);
+
+    expect(current[0]).toBe(queryKeys.budgets.all[0]);
+    expect(current).not.toEqual(queryKeys.budgets.active('2026-12-03', 1, 6, 80));
+    expect(current).not.toEqual(queryKeys.budgets.active('2026-12-02', 25, 6, 80));
+    expect(current).not.toEqual(queryKeys.budgets.active('2026-12-02', 1, 0, 80));
+    expect(current).not.toEqual(queryKeys.budgets.active('2026-12-02', 1, 6, 90));
+    expect(queryKeys.budgets.active('2026-12-02', 1, 6, 80)).toEqual(current);
   });
 });

@@ -67,4 +67,20 @@ export const queryKeys = {
     /** One rule, used by the edit screen. */
     detail: (id: number) => ['recurring', 'detail', id] as const,
   },
+  budgets: {
+    /** Prefix for every budget read. */
+    all: ['budgets'] as const,
+    /**
+     * Active budgets for one reference day and set of regional/budget settings.
+     * The settings are part of the key because they decide the monthly/weekly
+     * range and the near-limit state.
+     */
+    active: (
+      referenceDate: string,
+      monthStartDay: number,
+      weekStartDay: number,
+      nearLimitPercent: number,
+    ) =>
+      ['budgets', 'active', referenceDate, monthStartDay, weekStartDay, nearLimitPercent] as const,
+  },
 } as const;

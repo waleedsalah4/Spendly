@@ -340,11 +340,25 @@
   "budget": {
     "title": "الميزانية",
     "emptyTitle": "لا توجد ميزانية بعد",
-    "emptyBody": "حدّد ميزانية شهرية لتعرف كم أنفقت منها.",
+    "emptyBody": "حدّد ميزانية عامة أو ميزانية فئة لتعرف كم أنفقت منها.",
     "create": "إنشاء ميزانية",
     "thisMonth": "هذا الشهر",
     "spent": "المصروف",
-    "remaining": "المتبقي"
+    "remaining": "المتبقي",
+    "overall": "الميزانية العامة",
+    "yourBudgets": "ميزانياتك",
+    "period": {
+      "monthly": "شهرية",
+      "weekly": "أسبوعية"
+    },
+    "status": {
+      "under": "ضمن الميزانية",
+      "near": "قريب من الحد",
+      "over": "تجاوزت الميزانية"
+    },
+    "spentOf": "{{spent}} من {{amount}}",
+    "percentUsed": "{{percent}}٪ مستخدم",
+    "overBy": "تجاوز بمقدار"
   },
   "budgets": {
     "errors": {
