@@ -17,6 +17,7 @@ type SettingsRoute =
   | '/settings/appearance'
   | '/settings/language'
   | '/settings/regional'
+  | '/settings/budgets'
   | '/settings/reminders'
   | '/settings/categories'
   | '/settings/recurring'
@@ -50,6 +51,7 @@ export function SettingsMenu() {
   const theme = usePreferencesStore((state) => state.theme);
   const locale = usePreferencesStore((state) => state.locale);
   const weekStartDay = useSettingsStore((state) => state.weekStartDay);
+  const budgetNearLimitPercent = useSettingsStore((state) => state.budgetNearLimitPercent);
   const counts = useSettingsCounts();
 
   const themeLabel =
@@ -88,6 +90,16 @@ export function SettingsMenu() {
           iconColor: colors.warning,
           label: t('settings.regional'),
           value: f.weekdayLabels[weekStartDay],
+        },
+        {
+          key: 'budgets',
+          route: '/settings/budgets',
+          icon: 'wallet-outline',
+          iconColor: colors.success,
+          label: t('settings.budgets'),
+          value: t('settings.budgetNearLimitValue', {
+            percent: f.integer(budgetNearLimitPercent),
+          }),
         },
         {
           key: 'reminders',
