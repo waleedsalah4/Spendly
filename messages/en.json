@@ -168,6 +168,25 @@
       "unexpected": "Could not save. Please try again."
     }
   },
+  "recurring": {
+    "errors": {
+      "invalid": "Check the highlighted field.",
+      "kind": "Choose expense or income.",
+      "amount": "Enter a valid amount.",
+      "amountPositive": "Amount must be greater than zero.",
+      "date": "Choose a valid date.",
+      "dateFormat": "Use the date format YYYY-MM-DD.",
+      "endDateOrder": "The end date cannot be before the start date.",
+      "frequency": "Choose how often this entry repeats.",
+      "interval": "Repeat every at least one time.",
+      "category": "Choose a valid category.",
+      "categoryNotFound": "This category no longer exists.",
+      "categoryKindMismatch": "This category does not match the entry type.",
+      "id": "Invalid recurring rule.",
+      "notFound": "This recurring rule no longer exists.",
+      "unexpected": "Could not save. Please try again."
+    }
+  },
   "home": {
     "monthSpend": "Spent this month",
     "monthIncome": "Income this month",
