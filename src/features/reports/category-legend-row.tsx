@@ -34,26 +34,35 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
 
   const content = (
     <>
-      <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
-      <View className="flex-1 gap-0.5">
-        <Text className="text-sm font-medium text-text" numberOfLines={1}>
+      <View className="flex-row items-center gap-2">
+        <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+        <Text className="flex-1 text-sm font-medium text-text" numberOfLines={1}>
           {category}
         </Text>
-        <Text className="text-xs text-text-muted">{shareText}</Text>
       </View>
-      <Text className="text-sm font-semibold text-text">{amount}</Text>
-      {canDrill ? (
-        <Icon
-          name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
-          size={16}
-          color={colors.textSubtle}
-        />
-      ) : null}
+
+      <View className="flex-row items-center gap-2 ps-4">
+        <Text className="text-xs text-text-muted">{shareText}</Text>
+        <View className="flex-1" />
+        <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+          {amount}
+        </Text>
+        {/* Always reserve the chevron slot so amounts line up across rows. */}
+        <View className="w-4 items-center">
+          {canDrill ? (
+            <Icon
+              name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
+              size={16}
+              color={colors.textSubtle}
+            />
+          ) : null}
+        </View>
+      </View>
     </>
   );
 
   if (!canDrill) {
-    return <View className="flex-row items-center gap-2 py-1.5">{content}</View>;
+    return <View className="gap-1 py-1.5 border-b border-border">{content}</View>;
   }
 
   return (
@@ -66,7 +75,7 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
       })}
       accessibilityHint={t('reports.pieDrillHint')}
       onPress={onPress}
-      className="flex-row items-center gap-2 rounded-lg py-1.5"
+      className="gap-1 rounded-lg py-1.5 border-b border-border"
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       {content}
