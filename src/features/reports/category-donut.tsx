@@ -17,23 +17,24 @@ interface CategoryDonutProps {
   totalMinor: number;
   /** Localized accessibility sentence for the whole chart. */
   label: string;
-  /** Top-level parents with children are tappable; children stay static. */
-  canDrill: boolean;
-  onSelectParent?: (row: CategoryBreakdownItem) => void;
+  /** Called when an actionable slice is pressed. */
+  onSelectRow?: (row: CategoryBreakdownItem) => void;
+  /** Whether a slice should respond to presses (drill or entries). */
+  isRowActionable?: (row: CategoryBreakdownItem) => boolean;
 }
 
 /**
  * The SVG donut and its centre total (phase 4.2b.2). Geometry comes from 4.2a;
  * this component only maps each segment back to its category row for colour and
- * the optional drill action.
+ * the optional action.
  */
 export function CategoryDonut({
   rows,
   segments,
   totalMinor,
   label,
-  canDrill,
-  onSelectParent,
+  onSelectRow,
+  isRowActionable,
 }: CategoryDonutProps) {
   const { t } = useTranslation();
   const f = useFormatters();
@@ -54,7 +55,7 @@ export function CategoryDonut({
             const row = rows[segment.index];
             if (!row) return null;
 
-            const canOpen = canDrill && row.hasChildren && onSelectParent !== undefined;
+            const canOpen = isRowActionable?.(row) ?? false;
 
             return (
               <Path
@@ -68,7 +69,7 @@ export function CategoryDonut({
                 fill={row.color ?? colors.textSubtle}
                 stroke={colors.surface}
                 strokeWidth={2}
-                onPress={canOpen ? () => onSelectParent(row) : undefined}
+                onPress={canOpen && onSelectRow ? () => onSelectRow(row) : undefined}
               />
             );
           })}

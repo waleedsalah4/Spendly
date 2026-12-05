@@ -14,6 +14,7 @@ import { BreakdownList } from '@/features/reports/breakdown-list';
 import { CategoryPieCard } from '@/features/reports/category-pie-card';
 import { PeriodSwitcher, type PeriodView } from '@/features/reports/period-switcher';
 import { RangeSection } from '@/features/reports/range-section';
+import { findSelectedParent } from '@/features/reports/selected-parent';
 import { TotalCard } from '@/features/reports/total-card';
 import { WeekCard } from '@/features/reports/week-card';
 import { YearList } from '@/features/reports/year-list';
@@ -167,7 +168,7 @@ function MonthSection({
   const [selectedParentId, setSelectedParentId] = useState<number | null>(null);
 
   const parentRows = breakdown.data ?? [];
-  const selectedParent = parentRows.find((row) => row.categoryId === selectedParentId) ?? null;
+  const selectedParent = findSelectedParent(parentRows, selectedParentId);
   const drilldown = useSubcategoryBreakdown(month, selectedParent?.categoryId ?? null);
   const childRows = drilldown.data ?? [];
   const hasSubcategoryRows =
@@ -215,6 +216,7 @@ function MonthSection({
           rows={chartRows}
           totalMinor={chartTotal}
           parentName={selectedParent ? (selectedParent.name ?? t('common.uncategorized')) : null}
+          parentCategoryId={selectedParent?.categoryId ?? null}
           isPending={selectedParent ? drilldown.isPending : breakdown.isPending}
           isError={selectedParent ? drilldown.isError : breakdown.isError}
           onRetry={selectedParent ? () => void drilldown.refetch() : () => void breakdown.refetch()}
@@ -225,6 +227,9 @@ function MonthSection({
                   if (row.categoryId !== null) setSelectedParentId(row.categoryId);
                 }
           }
+          onSelectCategory={(row) => {
+            if (row.categoryId !== null) openFilteredSearch(month, row.categoryId);
+          }}
           onBack={selectedParent ? () => setSelectedParentId(null) : undefined}
         />
       ) : null}

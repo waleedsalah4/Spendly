@@ -7,21 +7,23 @@ import { useDirection } from '@/hooks/use-direction';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
+import type { CategoryRowAction } from './category-row-action';
+
 interface CategoryLegendRowProps {
   row: CategoryBreakdownItem;
   /** Whole-percent share of the chart total. */
   share: number;
-  /** Only top-level categories with children can drill down. */
-  canDrill: boolean;
+  /** Drill into children, open entries, or stay static. */
+  action?: CategoryRowAction;
   onPress?: () => void;
+  last: 'last' | 'default';
 }
 
 /**
- * One category in the pie legend: colour, name, share, and amount. A drillable
- * row is an accessible button; a leaf or child row is static until 4.3 adds the
- * entry drill-down.
+ * One category in the pie legend: colour, name, share, and amount. A row with
+ * an action is an accessible button; a static row keeps the same geometry.
  */
-export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLegendRowProps) {
+export function CategoryLegendRow({ row, share, action, onPress, last }: CategoryLegendRowProps) {
   const { t } = useTranslation();
   const f = useFormatters();
   const direction = useDirection();
@@ -31,6 +33,7 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
   const color = row.color ?? colors.textSubtle;
   const amount = f.money(row.totalMinor);
   const shareText = t('reports.percentValue', { share: f.integer(share) });
+  const hint = action === 'drill' ? t('reports.pieDrillHint') : t('reports.pieEntriesHint');
 
   const content = (
     <>
@@ -49,7 +52,7 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
         </Text>
         {/* Always reserve the chevron slot so amounts line up across rows. */}
         <View className="w-4 items-center">
-          {canDrill ? (
+          {action ? (
             <Icon
               name={direction === 'rtl' ? 'chevron-left' : 'chevron-right'}
               size={16}
@@ -61,8 +64,12 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
     </>
   );
 
-  if (!canDrill) {
-    return <View className="gap-1 py-1.5 border-b border-border">{content}</View>;
+  if (!action) {
+    return (
+      <View className={`gap-1 py-1.5 ${last === 'last' ? 'border-b-0' : 'border-b border-border'}`}>
+        {content}
+      </View>
+    );
   }
 
   return (
@@ -73,9 +80,9 @@ export function CategoryLegendRow({ row, share, canDrill, onPress }: CategoryLeg
         amount,
         share: f.integer(share),
       })}
-      accessibilityHint={t('reports.pieDrillHint')}
+      accessibilityHint={hint}
       onPress={onPress}
-      className="gap-1 rounded-lg py-1.5 border-b border-border"
+      className={`gap-1 rounded-lg py-1.5 ${last === 'last' ? 'border-b-0' : 'border-b border-border'}`}
       style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
     >
       {content}

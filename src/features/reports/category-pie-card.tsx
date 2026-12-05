@@ -13,6 +13,7 @@ import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 import { CategoryDonut } from './category-donut';
 import { CategoryLegendRow } from './category-legend-row';
+import { getCategoryRowAction, type CategoryRowAction } from './category-row-action';
 
 interface CategoryPieCardProps {
   /** The rows to chart: top-level parents, or the selected parent's children. */
@@ -21,11 +22,15 @@ interface CategoryPieCardProps {
   totalMinor: number;
   /** Parent name when drilled down; null for the all-categories view. */
   parentName: string | null;
+  /** The selected parent id in the drilled-down view. */
+  parentCategoryId?: number | null;
   isPending?: boolean;
   isError?: boolean;
   onRetry?: () => void;
   /** Top-level only: opens a parent that has children. */
   onSelectParent?: (row: CategoryBreakdownItem) => void;
+  /** Leaf or subcategory rows: opens the pre-filtered entries view. */
+  onSelectCategory?: (row: CategoryBreakdownItem) => void;
   /** Present in the drilled-down view. */
   onBack?: () => void;
 }
@@ -41,10 +46,12 @@ export function CategoryPieCard({
   rows,
   totalMinor,
   parentName,
+  parentCategoryId = null,
   isPending = false,
   isError = false,
   onRetry,
   onSelectParent,
+  onSelectCategory,
   onBack,
 }: CategoryPieCardProps) {
   const { t } = useTranslation();
@@ -53,8 +60,20 @@ export function CategoryPieCard({
   const colors = useThemeColors();
 
   const heading = parentName ?? t('reports.categoryChart');
-  const canDrill = parentName === null && onSelectParent !== undefined;
-  const hasDrillable = canDrill && rows.some((row) => row.hasChildren);
+  const isDrilldown = parentName !== null;
+  const rowAction = (row: CategoryBreakdownItem): CategoryRowAction | null =>
+    getCategoryRowAction(row, {
+      isDrilldown,
+      parentCategoryId,
+      canDrill: onSelectParent !== undefined,
+      canOpenEntries: onSelectCategory !== undefined,
+    });
+  const handleRowPress = (row: CategoryBreakdownItem) => {
+    const action = rowAction(row);
+    if (action === 'drill') onSelectParent?.(row);
+    else if (action === 'entries') onSelectCategory?.(row);
+  };
+  const hasActionableRows = rows.some((row) => rowAction(row) !== null);
   const hasPositiveValues = rows.some((row) => row.totalMinor > 0);
   const values = rows.map((row) => row.totalMinor);
   const segments = getDonutSegments(values);
@@ -108,8 +127,8 @@ export function CategoryPieCard({
               title: heading,
               total: f.money(totalMinor),
             })}
-            canDrill={canDrill}
-            onSelectParent={onSelectParent}
+            onSelectRow={handleRowPress}
+            isRowActionable={(row) => rowAction(row) !== null}
           />
 
           <View className="gap-1">
@@ -118,13 +137,14 @@ export function CategoryPieCard({
                 key={row.categoryId ?? `uncategorized-${index}`}
                 row={row}
                 share={Math.round(shares[index]?.percentage ?? 0)}
-                canDrill={canDrill && row.hasChildren}
-                onPress={onSelectParent ? () => onSelectParent(row) : undefined}
+                action={rowAction(row) ?? undefined}
+                onPress={() => handleRowPress(row)}
+                last={index === rows.length - 1 ? 'last' : 'default'}
               />
             ))}
           </View>
 
-          {hasDrillable ? (
+          {!isDrilldown && hasActionableRows ? (
             <Text className="text-xs text-text-muted">{t('reports.pieHint')}</Text>
           ) : null}
         </>
