@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Screen } from '@/components/ui/screen';
 import { addDaysIso, parseIsoDate, todayIso } from '@/domain/dates';
 import { getMonthBudgetReference } from '@/domain/budgets';
-import { getMonthPeriod, getWeekPeriod, type DatePeriod } from '@/domain/periods';
+import { getMonthPeriod, getPeriodDays, getWeekPeriod, type DatePeriod } from '@/domain/periods';
 import { setRangeEnd, setRangeStart } from '@/domain/range';
 import { getYearMonths, getYearPeriod, summarizeYearMonths, sumYearMonths } from '@/domain/year';
 import { BudgetMonthCard } from '@/features/budgets/components/budget-month-card';
 import { useActiveBudgets } from '@/features/budgets/hooks';
 import { BreakdownList } from '@/features/reports/breakdown-list';
 import { CategoryPieCard } from '@/features/reports/category-pie-card';
+import { DailyBarChartCard } from '@/features/reports/daily-bar-chart-card';
 import { PeriodSwitcher, type PeriodView } from '@/features/reports/period-switcher';
 import { RangeSection } from '@/features/reports/range-section';
 import { findSelectedParent } from '@/features/reports/selected-parent';
@@ -165,6 +166,7 @@ function MonthSection({
   const f = useFormatters();
   const totals = usePeriodTotals(month);
   const breakdown = useCategoryBreakdown(month);
+  const daily = useDailyTotals(month);
   const [selectedParentId, setSelectedParentId] = useState<number | null>(null);
 
   const parentRows = breakdown.data ?? [];
@@ -178,6 +180,9 @@ function MonthSection({
   const parentTotal = parentRows.reduce((sum, row) => sum + row.totalMinor, 0);
   const chartTotal = selectedParent ? selectedParent.totalMinor : parentTotal;
   const showChart = selectedParent !== null || parentRows.length > 0;
+  const monthDays = getPeriodDays(month);
+  const hasDailyExpenses = (daily.data ?? []).some((row) => row.expenseMinor > 0);
+  const showDaily = daily.isPending || daily.isError || hasDailyExpenses;
 
   const today = todayIso();
   const { referenceDate, isFuture } = getMonthBudgetReference(month, today);
@@ -211,6 +216,16 @@ function MonthSection({
           onRetry={() => void budgets.refetch()}
         />
       )}
+      {showDaily ? (
+        <DailyBarChartCard
+          period={month}
+          days={monthDays}
+          totals={daily.data ?? []}
+          isPending={daily.isPending}
+          isError={daily.isError}
+          onRetry={() => void daily.refetch()}
+        />
+      ) : null}
       {showChart ? (
         <CategoryPieCard
           rows={chartRows}

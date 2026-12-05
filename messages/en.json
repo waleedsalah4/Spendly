@@ -407,6 +407,8 @@
     "net": "Net",
     "byCategory": "By category",
     "categoryChart": "Spending by category",
+    "dailySpending": "Daily spending",
+    "dailyChartLabel": "Daily spending from {{start}} to {{end}}: {{total}}",
     "allCategories": "All categories",
     "subcategories": "Subcategories",
     "noSubcategorySpending": "No subcategory spending",

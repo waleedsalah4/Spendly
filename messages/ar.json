@@ -431,6 +431,8 @@
     "net": "الصافي",
     "byCategory": "حسب الفئة",
     "categoryChart": "المصروف حسب الفئة",
+    "dailySpending": "المصروف اليومي",
+    "dailyChartLabel": "المصروف اليومي من {{start}} إلى {{end}}: {{total}}",
     "allCategories": "كل الفئات",
     "subcategories": "الفئات الفرعية",
     "noSubcategorySpending": "لا يوجد مصروف في الفئات الفرعية",

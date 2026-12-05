@@ -1,7 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { addDaysIso, parseIsoDate } from '@/domain/dates';
-import { getMonthPeriod, getWeekPeriod, getEffectiveStartDay, getWeekDays } from '@/domain/periods';
+import {
+  getMonthPeriod,
+  getPeriodDays,
+  getWeekPeriod,
+  getEffectiveStartDay,
+  getWeekDays,
+} from '@/domain/periods';
 
 describe('getEffectiveStartDay', () => {
   it('clamps to the length of short months', () => {
@@ -73,6 +79,28 @@ describe('getWeekPeriod', () => {
       start: '2026-11-14',
       end: '2026-11-20',
     });
+  });
+});
+
+describe('getPeriodDays', () => {
+  it('returns every day of a custom month, including the cross-month boundary', () => {
+    const days = getPeriodDays({ start: '2026-10-25', end: '2026-11-24' });
+
+    expect(days).toHaveLength(31);
+    expect(days[0]).toEqual({ date: '2026-10-25', day: 25, weekdayIndex: 0 });
+    expect(days[6]).toEqual({ date: '2026-10-31', day: 31, weekdayIndex: 6 });
+    expect(days[7]).toEqual({ date: '2026-11-01', day: 1, weekdayIndex: 0 });
+    expect(days[30]).toEqual({ date: '2026-11-24', day: 24, weekdayIndex: 2 });
+  });
+
+  it('returns a single day for a one-day period', () => {
+    expect(getPeriodDays({ start: '2026-11-18', end: '2026-11-18' })).toEqual([
+      { date: '2026-11-18', day: 18, weekdayIndex: 3 },
+    ]);
+  });
+
+  it('returns an empty list for a reversed period', () => {
+    expect(getPeriodDays({ start: '2026-11-19', end: '2026-11-18' })).toEqual([]);
   });
 });
 

@@ -78,6 +78,33 @@ export interface WeekDay {
   weekdayIndex: number;
 }
 
+export interface PeriodDay {
+  /** Local `YYYY-MM-DD`. */
+  date: string;
+  /** Day of the month, used for compact chart labels. */
+  day: number;
+  /** 0 = Sunday … 6 = Saturday, matching `Date.getDay()`. */
+  weekdayIndex: number;
+}
+
+/**
+ * Every day in an inclusive period, in reading order. The month chart uses this
+ * to render a bar for days with no entries too (plan §5.7 / phase 4.4). An
+ * invalid/reversed period returns an empty list rather than looping.
+ */
+export function getPeriodDays(period: DatePeriod): PeriodDay[] {
+  const days: PeriodDay[] = [];
+  let cursor = period.start;
+
+  while (cursor <= period.end) {
+    const date = parseIsoDate(cursor);
+    days.push({ date: cursor, day: date.getDate(), weekdayIndex: date.getDay() });
+    cursor = addDaysIso(cursor, 1);
+  }
+
+  return days;
+}
+
 /**
  * The seven days covered by a week period, in reading order (the period's start
  * day first). The week view uses this to render a row for every day, including
