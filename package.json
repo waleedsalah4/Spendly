@@ -68,6 +68,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
