@@ -66,7 +66,16 @@ export function CategoryLegendRow({ row, share, action, onPress, last }: Categor
 
   if (!action) {
     return (
-      <View className={`gap-1 py-1.5 ${last === 'last' ? 'border-b-0' : 'border-b border-border'}`}>
+      <View
+        accessible
+        accessibilityRole="text"
+        accessibilityLabel={t('reports.breakdownRowLabel', {
+          category,
+          amount,
+          share: f.integer(share),
+        })}
+        className={`gap-1 py-1.5 ${last === 'last' ? 'border-b-0' : 'border-b border-border'}`}
+      >
         {content}
       </View>
     );

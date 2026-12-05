@@ -408,7 +408,7 @@
     "byCategory": "By category",
     "categoryChart": "Spending by category",
     "dailySpending": "Daily spending",
-    "dailyChartLabel": "Daily spending from {{start}} to {{end}}: {{total}}",
+    "dailyChartLabel": "Daily spending from {{start}} to {{end}}: {{total}}. Highest day: {{peakDate}} at {{peakAmount}}.",
     "colourStripLabel": "Category colour breakdown: {{total}}",
     "allCategories": "All categories",
     "subcategories": "Subcategories",

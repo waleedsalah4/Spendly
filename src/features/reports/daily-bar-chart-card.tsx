@@ -44,6 +44,10 @@ export function DailyBarChartCard({
   const values = days.map((day) => byDate.get(day.date)?.expenseMinor ?? 0);
   const geometry = getBarGeometry(values, { height: BAR_HEIGHT, minHeight: 2 });
   const totalMinor = values.reduce((sum, value) => sum + value, 0);
+  const peakIndex = values.indexOf(geometry.maxValue);
+  const peakDay = peakIndex >= 0 ? days[peakIndex] : undefined;
+  const peakDate = peakDay ? f.shortDate(peakDay.date) : '';
+  const peakAmount = f.money(geometry.maxValue);
 
   return (
     <Card className="gap-3">
@@ -66,6 +70,8 @@ export function DailyBarChartCard({
             start: f.shortDate(period.start),
             end: f.shortDate(period.end),
             total: f.money(totalMinor),
+            peakDate,
+            peakAmount,
           })}
           className="gap-1"
         >
