@@ -12,6 +12,7 @@ import { useFormatters } from '@/hooks/use-formatters';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 
 import { CategoryDonut } from './category-donut';
+import { CategoryColourStrip } from './category-colour-strip';
 import { CategoryLegendRow } from './category-legend-row';
 import { getCategoryRowAction, type CategoryRowAction } from './category-row-action';
 
@@ -129,6 +130,12 @@ export function CategoryPieCard({
             })}
             onSelectRow={handleRowPress}
             isRowActionable={(row) => rowAction(row) !== null}
+          />
+
+          <CategoryColourStrip
+            rows={rows}
+            shares={shares}
+            label={t('reports.colourStripLabel', { total: f.money(totalMinor) })}
           />
 
           <View className="gap-1">
