@@ -51,6 +51,12 @@ export interface CategoryBreakdownItem {
   name: string | null;
   color: string | null;
   totalMinor: number;
+  /**
+   * True when a top-level category has at least one child category, so the
+   * report can offer a subcategory drill-down. Parent-scoped rows are always
+   * false: the drill-down stops at the child level.
+   */
+  hasChildren: boolean;
 }
 
 /**
@@ -112,6 +118,7 @@ interface BreakdownDbRow {
   category_name: string | null;
   category_color: string | null;
   total_minor: number | null;
+  has_children: number | null;
 }
 
 export async function getPeriodTotals(
@@ -234,18 +241,51 @@ export async function getTransactionById(
 
 /**
  * Expense totals per parent category for a period. Transactions attached to a
- * subcategory roll up into their parent (plan §4.2).
+ * subcategory roll up into their parent (plan §4.2). `hasChildren` tells the
+ * report whether tapping the row can open a subcategory drill-down.
+ *
+ * With `parentId`, the same grouping is scoped to that parent: its own direct
+ * entries plus its direct children. Those rows are always `hasChildren: false`,
+ * because the category tree is only two levels deep (plan §2).
  */
 export async function getCategoryBreakdown(
   db: SQLiteDatabase,
   period: DatePeriod,
+  parentId?: number,
 ): Promise<CategoryBreakdownItem[]> {
+  if (parentId !== undefined) {
+    const rows = await db.getAllAsync<BreakdownDbRow>(
+      `SELECT
+         c.id AS category_id,
+         c.name AS category_name,
+         c.color AS category_color,
+         SUM(t.amount_minor) AS total_minor,
+         0 AS has_children
+       FROM transactions t
+       JOIN categories c ON c.id = t.category_id
+       WHERE t.kind = 'expense' AND t.date BETWEEN ? AND ?
+         AND (c.id = ? OR c.parent_id = ?)
+       GROUP BY c.id
+       ORDER BY total_minor DESC`,
+      period.start,
+      period.end,
+      parentId,
+      parentId,
+    );
+
+    return rows.map(mapBreakdownRow);
+  }
+
   const rows = await db.getAllAsync<BreakdownDbRow>(
     `SELECT
        COALESCE(parent.id, c.id) AS category_id,
        COALESCE(parent.name, c.name) AS category_name,
        COALESCE(parent.color, c.color) AS category_color,
-       SUM(t.amount_minor) AS total_minor
+       SUM(t.amount_minor) AS total_minor,
+       EXISTS (
+         SELECT 1 FROM categories child
+         WHERE child.parent_id = COALESCE(parent.id, c.id)
+       ) AS has_children
      FROM transactions t
      LEFT JOIN categories c ON c.id = t.category_id
      LEFT JOIN categories parent ON parent.id = c.parent_id
@@ -256,12 +296,17 @@ export async function getCategoryBreakdown(
     period.end,
   );
 
-  return rows.map((row) => ({
+  return rows.map(mapBreakdownRow);
+}
+
+function mapBreakdownRow(row: BreakdownDbRow): CategoryBreakdownItem {
+  return {
     categoryId: row.category_id,
     name: row.category_name,
     color: row.category_color,
     totalMinor: row.total_minor ?? 0,
-  }));
+    hasChildren: Boolean(row.has_children),
+  };
 }
 
 export async function countTransactions(db: SQLiteDatabase): Promise<number> {

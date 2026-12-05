@@ -96,6 +96,22 @@ export function useCategoryBreakdown(period: DatePeriod) {
 }
 
 /**
+ * Parent-scoped breakdown for the category drill-down: the parent's direct
+ * entries plus its direct children. A null parent disables the query, so the
+ * month view only runs it after a category is opened.
+ */
+export function useSubcategoryBreakdown(period: DatePeriod, parentId: number | null) {
+  const db = useSQLiteContext();
+  const parent = parentId ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.transactions.breakdown(period, parent),
+    queryFn: () => readCategoryBreakdown(db, period, parent),
+    enabled: parentId !== null,
+  });
+}
+
+/**
  * One entry for the edit form. `null` disables the query, so create mode does
  * not read anything; the key still keeps detail reads under `transactions.all`
  * and therefore invalidates them with the same write hook.

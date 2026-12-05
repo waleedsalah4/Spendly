@@ -256,19 +256,21 @@ describe('readTransaction', () => {
 });
 
 describe('readCategoryBreakdown', () => {
-  it('maps the grouped rows and defaults a null sum to zero', async () => {
-    const { db } = setup(null, [
+  it('maps the grouped rows, the child flag, and a null sum to zero', async () => {
+    const { fake, db } = setup(null, [
       {
         category_id: 1,
         category_name: 'Food and Drinks',
         category_color: '#f59e0b',
         total_minor: 40000,
+        has_children: 1,
       },
       {
         category_id: null,
         category_name: null,
         category_color: null,
         total_minor: null,
+        has_children: 0,
       },
     ]);
 
@@ -278,9 +280,52 @@ describe('readCategoryBreakdown', () => {
         name: 'Food and Drinks',
         color: '#f59e0b',
         totalMinor: 40000,
+        hasChildren: true,
       },
-      { categoryId: null, name: null, color: null, totalMinor: 0 },
+      { categoryId: null, name: null, color: null, totalMinor: 0, hasChildren: false },
     ]);
+    expect(fake.calls[0]?.sql).toContain('has_children');
+    expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30']);
+  });
+
+  it('scopes the drill-down to the parent and its direct children', async () => {
+    const { fake, db } = setup(null, [
+      {
+        category_id: 4,
+        category_name: 'Coffee',
+        category_color: '#b45309',
+        total_minor: 30000,
+        has_children: 0,
+      },
+      {
+        category_id: 1,
+        category_name: 'Food and Drinks',
+        category_color: '#f59e0b',
+        total_minor: 10000,
+        has_children: 0,
+      },
+    ]);
+
+    await expect(readCategoryBreakdown(db, NOVEMBER, 1)).resolves.toEqual([
+      {
+        categoryId: 4,
+        name: 'Coffee',
+        color: '#b45309',
+        totalMinor: 30000,
+        hasChildren: false,
+      },
+      {
+        categoryId: 1,
+        name: 'Food and Drinks',
+        color: '#f59e0b',
+        totalMinor: 10000,
+        hasChildren: false,
+      },
+    ]);
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.sql).toContain('c.id = ? OR c.parent_id = ?');
+    expect(fake.calls[0]?.params).toEqual(['2026-11-01', '2026-11-30', 1, 1]);
   });
 });
 

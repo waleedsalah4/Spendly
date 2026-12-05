@@ -22,8 +22,10 @@ export const queryKeys = {
     periodEntries: (period: DatePeriod) =>
       ['transactions', 'periodEntries', period.start, period.end] as const,
     detail: (id: number) => ['transactions', 'detail', id] as const,
-    breakdown: (period: DatePeriod) =>
-      ['transactions', 'breakdown', period.start, period.end] as const,
+    breakdown: (period: DatePeriod, parentId?: number) =>
+      parentId === undefined
+        ? (['transactions', 'breakdown', period.start, period.end] as const)
+        : (['transactions', 'breakdown', period.start, period.end, parentId] as const),
     /**
      * Search results for one criteria object (plan §5.10). The object is plain
      * and serialisable; React Query hashes its keys deterministically, so two

@@ -22,6 +22,16 @@ describe('queryKeys.transactions', () => {
     }
   });
 
+  it('separates parent-scoped breakdowns while staying under the transactions prefix', () => {
+    const topLevel = queryKeys.transactions.breakdown(NOVEMBER);
+    const food = queryKeys.transactions.breakdown(NOVEMBER, 1);
+    const coffee = queryKeys.transactions.breakdown(NOVEMBER, 4);
+
+    expect(food[0]).toBe(queryKeys.transactions.all[0]);
+    expect(food).not.toEqual(topLevel);
+    expect(food).not.toEqual(coffee);
+  });
+
   it('separates different periods and days', () => {
     expect(queryKeys.transactions.totals(NOVEMBER)).not.toEqual(
       queryKeys.transactions.totals(OCTOBER),

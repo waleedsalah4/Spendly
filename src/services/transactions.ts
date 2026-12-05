@@ -90,8 +90,9 @@ export async function readTransaction(
 export async function readCategoryBreakdown(
   db: SQLiteDatabase,
   period: DatePeriod,
+  parentId?: number,
 ): Promise<CategoryBreakdownItem[]> {
-  return getCategoryBreakdown(db, period);
+  return getCategoryBreakdown(db, period, parentId);
 }
 
 export async function countAllTransactions(db: SQLiteDatabase): Promise<number> {
