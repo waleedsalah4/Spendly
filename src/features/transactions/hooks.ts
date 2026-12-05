@@ -12,6 +12,7 @@ import {
   readDayEntries,
   readPeriodEntries,
   readPeriodTotals,
+  readRecentDescriptions,
   readTransaction,
   updateTransaction,
   type TransactionInput,
@@ -22,6 +23,7 @@ export type {
   CategoryBreakdownItem,
   DailyTotals,
   PeriodTotals,
+  RecentDescription,
   TransactionDetail,
   TransactionInput,
   TransactionListItem,
@@ -122,6 +124,19 @@ export function useTransaction(id: number | null) {
     queryKey: queryKeys.transactions.detail(id ?? 0),
     queryFn: () => readTransaction(db, id ?? 0),
     enabled: id !== null,
+  });
+}
+
+/**
+ * Recent descriptions for the entry-form autocomplete (phase 9.1a). The key
+ * sits under `transactions.all`, so every successful entry write refreshes the
+ * suggestions along with the day and totals reads.
+ */
+export function useRecentDescriptions() {
+  const db = useSQLiteContext();
+  return useQuery({
+    queryKey: queryKeys.transactions.recentDescriptions,
+    queryFn: () => readRecentDescriptions(db),
   });
 }
 

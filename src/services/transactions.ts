@@ -14,6 +14,7 @@ import {
   getDailyTotals,
   getPeriodTotals,
   getPeriodTransactions,
+  getRecentDescriptionRows,
   getTransactionById,
   insertTransaction as insertTransactionRow,
   updateTransaction as updateTransactionRow,
@@ -24,6 +25,11 @@ import {
   type TransactionListItem,
 } from '@/db/repositories/transactions';
 import { isValidIsoDate } from '@/domain/dates';
+import {
+  groupRecentDescriptions,
+  RECENT_DESCRIPTION_LIMIT,
+  type RecentDescription,
+} from '@/domain/descriptions';
 import type { DatePeriod } from '@/domain/periods';
 
 /**
@@ -32,7 +38,13 @@ import type { DatePeriod } from '@/domain/periods';
  * read-side or maintenance rule has one place to live.
  */
 
-export type { CategoryBreakdownItem, DailyTotals, PeriodTotals, TransactionListItem };
+export type {
+  CategoryBreakdownItem,
+  DailyTotals,
+  PeriodTotals,
+  RecentDescription,
+  TransactionListItem,
+};
 
 /** One entry with its editable fields and linked tag ids, for the edit form. */
 export interface TransactionDetail extends TransactionDetailRow {
@@ -85,6 +97,36 @@ export async function readTransaction(
   if (!detail) return null;
 
   return { ...detail, tagIds: await getTransactionTagIds(db, parsedId.data) };
+}
+
+/**
+ * Recent-description suggestions for the entry form (phase 9.1a). Candidate
+ * rows are limited so a long history cannot dominate a keystroke; grouping
+ * keeps the newest raw text and category for each normalised description. An
+ * archived category is dropped from the suggestion so selecting one cannot
+ * prefill a category that is no longer pickable.
+ */
+export const RECENT_DESCRIPTION_CANDIDATE_LIMIT = 200;
+
+export async function readRecentDescriptions(
+  db: SQLiteDatabase,
+  limit = RECENT_DESCRIPTION_LIMIT,
+): Promise<RecentDescription[]> {
+  const rows = await getRecentDescriptionRows(db, RECENT_DESCRIPTION_CANDIDATE_LIMIT);
+
+  return groupRecentDescriptions(
+    rows.map((row) => {
+      const hasActiveCategory = row.category_id !== null && row.category_archived === 0;
+      return {
+        description: row.description,
+        kind: row.kind,
+        categoryId: hasActiveCategory ? row.category_id : null,
+        categoryName: hasActiveCategory ? row.category_name : null,
+        categoryColor: hasActiveCategory ? row.category_color : null,
+      };
+    }),
+    limit,
+  );
 }
 
 export async function readCategoryBreakdown(

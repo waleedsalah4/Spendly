@@ -22,6 +22,8 @@ export const queryKeys = {
     periodEntries: (period: DatePeriod) =>
       ['transactions', 'periodEntries', period.start, period.end] as const,
     detail: (id: number) => ['transactions', 'detail', id] as const,
+    /** Recent descriptions for the entry-form autocomplete (phase 9.1a). */
+    recentDescriptions: ['transactions', 'recentDescriptions'] as const,
     breakdown: (period: DatePeriod, parentId?: number) =>
       parentId === undefined
         ? (['transactions', 'breakdown', period.start, period.end] as const)

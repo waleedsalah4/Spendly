@@ -10,7 +10,6 @@ import {
   Platform,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
@@ -29,13 +28,16 @@ import { useCategoryGroups } from '@/features/categories/hooks';
 import { TagPicker } from '@/features/tags/components/tag-picker';
 import { TAG_ERROR_KEYS, useCreateTag, useTags } from '@/features/tags/hooks';
 import { AmountInput } from '@/features/transactions/components/amount-input';
+import { DescriptionField } from '@/features/transactions/components/description-field';
 import {
   transactionInputSchema,
   transactionMessageKeyFor,
   useCreateTransaction,
   useDeleteTransaction,
+  useRecentDescriptions,
   useTransaction,
   useUpdateTransaction,
+  type RecentDescription,
   type TransactionDetail,
   type TransactionInput,
   type TransactionValidationError,
@@ -113,6 +115,7 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
   const remove = useDeleteTransaction();
   const tags = useTags();
   const createTag = useCreateTag();
+  const recentDescriptions = useRecentDescriptions();
 
   const [initialDate] = useState(() => defaultDate ?? todayIso());
   const [formError, setFormError] = useState<string | null>(null);
@@ -166,6 +169,9 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
 
   const kind = useWatch({ control, name: 'kind' }) ?? 'expense';
   const categoryGroups = useCategoryGroups(kind);
+  const recentDescriptionSuggestions = (recentDescriptions.data ?? []).filter(
+    (suggestion) => suggestion.kind === kind,
+  );
 
   const fieldError = (field: EntryFormField): string | undefined => {
     const error = errors[field];
@@ -285,6 +291,19 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
     } catch {
       setTagCreateError(TAG_ERROR_KEYS.unexpected);
       return false;
+    }
+  };
+
+  // Suggestions are filtered to the form's kind above, so a prefilled category
+  // always matches. An uncategorized suggestion leaves the current category
+  // alone instead of clearing a deliberate choice.
+  const handleSelectRecentDescription = (suggestion: RecentDescription) => {
+    setValue('description', suggestion.description, { shouldDirty: true });
+    clearErrors('description');
+
+    if (suggestion.categoryId !== null) {
+      setValue('categoryId', suggestion.categoryId, { shouldDirty: true });
+      clearErrors('categoryId');
     }
   };
 
@@ -411,27 +430,19 @@ export function EntryForm({ entryId, defaultDate }: EntryFormProps) {
             )}
           />
 
-          <View className="gap-1">
-            <Text className="text-sm font-medium text-text-muted">{t('entry.description')}</Text>
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <TextInput
-                  value={field.value ?? ''}
-                  onChangeText={field.onChange}
-                  placeholder={t('entry.descriptionPlaceholder')}
-                  placeholderTextColor={colors.textSubtle}
-                  accessibilityLabel={t('entry.description')}
-                  returnKeyType="done"
-                  className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"
-                />
-              )}
-            />
-            {descriptionError ? (
-              <Text className="text-xs text-danger">{descriptionError}</Text>
-            ) : null}
-          </View>
+          <Controller
+            control={control}
+            name="description"
+            render={({ field }) => (
+              <DescriptionField
+                value={field.value ?? ''}
+                onChangeText={field.onChange}
+                suggestions={recentDescriptionSuggestions}
+                onSelect={handleSelectRecentDescription}
+                error={descriptionError}
+              />
+            )}
+          />
 
           <Controller
             control={control}

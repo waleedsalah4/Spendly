@@ -113,6 +113,15 @@ interface TransactionDetailRow {
   recurring_id: number | null;
 }
 
+export interface RecentDescriptionDbRow {
+  description: string;
+  kind: TransactionKind;
+  category_id: number | null;
+  category_name: string | null;
+  category_color: string | null;
+  category_archived: number | null;
+}
+
 interface BreakdownDbRow {
   category_id: number | null;
   category_name: string | null;
@@ -212,6 +221,34 @@ export async function getPeriodTransactions(
     categoryColor: row.category_color,
     recurringId: row.recurring_id ?? null,
   }));
+}
+
+/**
+ * Recent non-empty descriptions with their kind and last-used category, newest
+ * day first. The service groups and filters these rows (Arabic-aware) for the
+ * entry-form autocomplete (phase 9.1a). Archived categories are returned with
+ * their archived flag so the service can drop the category while keeping the
+ * description.
+ */
+export async function getRecentDescriptionRows(
+  db: SQLiteDatabase,
+  limit: number,
+): Promise<RecentDescriptionDbRow[]> {
+  return db.getAllAsync<RecentDescriptionDbRow>(
+    `SELECT
+       t.description,
+       t.kind,
+       t.category_id,
+       c.name AS category_name,
+       c.color AS category_color,
+       c.archived AS category_archived
+     FROM transactions t
+     LEFT JOIN categories c ON c.id = t.category_id
+     WHERE TRIM(t.description) <> ''
+     ORDER BY t.date DESC, t.id DESC
+     LIMIT ?`,
+    limit,
+  );
 }
 
 /** One entry with every editable field, or null when the id does not exist. */

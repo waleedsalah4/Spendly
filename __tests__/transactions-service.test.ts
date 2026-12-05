@@ -9,6 +9,7 @@ import {
   readDayEntries,
   readPeriodEntries,
   readPeriodTotals,
+  readRecentDescriptions,
   readTransaction,
 } from '@/services/transactions';
 
@@ -252,6 +253,66 @@ describe('readTransaction', () => {
     const { fake, db } = setup(null);
     await expect(readTransaction(db, 0)).resolves.toBeNull();
     expect(fake.calls).toHaveLength(0);
+  });
+});
+
+describe('readRecentDescriptions', () => {
+  it('queries a bounded recent window and maps active, archived, and missing categories', async () => {
+    const { fake, db } = setup(null, [
+      {
+        description: 'Coffee',
+        kind: 'expense',
+        category_id: 4,
+        category_name: 'Coffee',
+        category_color: '#b45309',
+        category_archived: 0,
+      },
+      {
+        description: 'Old habit',
+        kind: 'expense',
+        category_id: 9,
+        category_name: 'Archived category',
+        category_color: '#000000',
+        category_archived: 1,
+      },
+      {
+        description: 'Salary',
+        kind: 'income',
+        category_id: null,
+        category_name: null,
+        category_color: null,
+        category_archived: null,
+      },
+    ]);
+
+    await expect(readRecentDescriptions(db, 5)).resolves.toEqual([
+      {
+        description: 'Coffee',
+        kind: 'expense',
+        categoryId: 4,
+        categoryName: 'Coffee',
+        categoryColor: '#b45309',
+      },
+      {
+        description: 'Old habit',
+        kind: 'expense',
+        categoryId: null,
+        categoryName: null,
+        categoryColor: null,
+      },
+      {
+        description: 'Salary',
+        kind: 'income',
+        categoryId: null,
+        categoryName: null,
+        categoryColor: null,
+      },
+    ]);
+
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.sql).toContain('TRIM(t.description) <>');
+    expect(fake.calls[0]?.sql).toContain('ORDER BY t.date DESC, t.id DESC');
+    expect(fake.calls[0]?.params).toEqual([200]);
   });
 });
 

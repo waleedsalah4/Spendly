@@ -14,6 +14,7 @@ describe('queryKeys.transactions', () => {
       queryKeys.transactions.day('2026-11-18'),
       queryKeys.transactions.periodEntries(NOVEMBER),
       queryKeys.transactions.detail(7),
+      queryKeys.transactions.recentDescriptions,
       queryKeys.transactions.search({ text: 'coffee' }),
     ];
 
