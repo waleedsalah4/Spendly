@@ -11,6 +11,7 @@ import { getYearMonths, getYearPeriod, summarizeYearMonths, sumYearMonths } from
 import { BudgetMonthCard } from '@/features/budgets/components/budget-month-card';
 import { useActiveBudgets } from '@/features/budgets/hooks';
 import { BreakdownList } from '@/features/reports/breakdown-list';
+import { CategoryPieCard } from '@/features/reports/category-pie-card';
 import { PeriodSwitcher, type PeriodView } from '@/features/reports/period-switcher';
 import { RangeSection } from '@/features/reports/range-section';
 import { TotalCard } from '@/features/reports/total-card';
@@ -20,6 +21,7 @@ import {
   useCategoryBreakdown,
   useDailyTotals,
   usePeriodTotals,
+  useSubcategoryBreakdown,
 } from '@/features/transactions/hooks';
 import { useFormatters } from '@/hooks/use-formatters';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -91,6 +93,7 @@ export default function ReportsScreen() {
         />
       ) : (
         <MonthSection
+          key={month.start}
           month={month}
           onPrevious={() => setMonthAnchor(addDaysIso(month.start, -1))}
           onNext={() => setMonthAnchor(addDaysIso(month.end, 1))}
@@ -161,7 +164,19 @@ function MonthSection({
   const f = useFormatters();
   const totals = usePeriodTotals(month);
   const breakdown = useCategoryBreakdown(month);
-  const totalSpent = totals.data?.expenseMinor ?? 0;
+  const [selectedParentId, setSelectedParentId] = useState<number | null>(null);
+
+  const parentRows = breakdown.data ?? [];
+  const selectedParent = parentRows.find((row) => row.categoryId === selectedParentId) ?? null;
+  const drilldown = useSubcategoryBreakdown(month, selectedParent?.categoryId ?? null);
+  const childRows = drilldown.data ?? [];
+  const hasSubcategoryRows =
+    selectedParent !== null &&
+    childRows.some((row) => row.categoryId !== selectedParent.categoryId);
+  const chartRows = selectedParent ? (hasSubcategoryRows ? childRows : []) : parentRows;
+  const parentTotal = parentRows.reduce((sum, row) => sum + row.totalMinor, 0);
+  const chartTotal = selectedParent ? selectedParent.totalMinor : parentTotal;
+  const showChart = selectedParent !== null || parentRows.length > 0;
 
   const today = todayIso();
   const { referenceDate, isFuture } = getMonthBudgetReference(month, today);
@@ -178,7 +193,7 @@ function MonthSection({
           onNext,
         }}
         period={month}
-        expenseMinor={totalSpent}
+        expenseMinor={totals.data?.expenseMinor ?? 0}
         incomeMinor={totals.data?.incomeMinor ?? 0}
         count={totals.data?.count ?? 0}
         isPending={totals.isPending}
@@ -195,14 +210,34 @@ function MonthSection({
           onRetry={() => void budgets.refetch()}
         />
       )}
-      <BreakdownList
-        rows={breakdown.data ?? []}
-        totalMinor={totalSpent}
-        isPending={breakdown.isPending}
-        isError={breakdown.isError}
-        onRetry={() => void breakdown.refetch()}
-        onSelectCategory={(categoryId) => openFilteredSearch(month, categoryId)}
-      />
+      {showChart ? (
+        <CategoryPieCard
+          rows={chartRows}
+          totalMinor={chartTotal}
+          parentName={selectedParent ? (selectedParent.name ?? t('common.uncategorized')) : null}
+          isPending={selectedParent ? drilldown.isPending : breakdown.isPending}
+          isError={selectedParent ? drilldown.isError : breakdown.isError}
+          onRetry={selectedParent ? () => void drilldown.refetch() : () => void breakdown.refetch()}
+          onSelectParent={
+            selectedParent
+              ? undefined
+              : (row) => {
+                  if (row.categoryId !== null) setSelectedParentId(row.categoryId);
+                }
+          }
+          onBack={selectedParent ? () => setSelectedParentId(null) : undefined}
+        />
+      ) : null}
+      {selectedParent ? null : (
+        <BreakdownList
+          rows={parentRows}
+          totalMinor={parentTotal}
+          isPending={breakdown.isPending}
+          isError={breakdown.isError}
+          onRetry={() => void breakdown.refetch()}
+          onSelectCategory={(categoryId) => openFilteredSearch(month, categoryId)}
+        />
+      )}
     </>
   );
 }
