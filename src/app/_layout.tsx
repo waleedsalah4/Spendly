@@ -14,16 +14,19 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DATABASE_NAME, initializeDatabase } from '@/db';
 import { useRecurringGeneration } from '@/features/recurring/hooks';
+import { useDailyReminderScheduler } from '@/features/settings/reminder-hooks';
 import { useDirection } from '@/hooks/use-direction';
 import i18n, { initI18n, type Direction } from '@/lib/i18n';
 import { queryClient } from '@/lib/query-client';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
+import { configureReminderNotificationHandler } from '@/services/reminders';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { useSettingsStore } from '@/stores/settings-store';
 
 // i18n must be ready before the first render (language + RTL direction) and
 // before the database seeds default categories in the active language.
 initI18n();
+configureReminderNotificationHandler();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Surfaced by Expo Router when rendering (or database start-up) throws.
@@ -67,6 +70,7 @@ function AppShell() {
   const { colorScheme } = useColorScheme();
 
   useRecurringGeneration();
+  useDailyReminderScheduler();
 
   useEffect(() => {
     void hydrateSettings(db);
