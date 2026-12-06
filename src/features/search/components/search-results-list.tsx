@@ -60,12 +60,14 @@ export function SearchResultsList({
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: Spacing.two }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           automaticallyAdjustKeyboardInsets
           showsVerticalScrollIndicator={false}
-          initialNumToRender={12}
-          maxToRenderPerBatch={12}
-          windowSize={7}
-          removeClippedSubviews
+          initialNumToRender={16}
+          maxToRenderPerBatch={24}
+          updateCellsBatchingPeriod={30}
+          windowSize={11}
+          removeClippedSubviews={false}
         />
       )}
     </Card>
