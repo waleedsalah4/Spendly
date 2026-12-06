@@ -1,5 +1,5 @@
 import type { DatePeriod } from './periods';
-import { matchesSearch } from './text';
+import { normalizeForSearch } from './text';
 
 /**
  * Pure search contract for milestone 6 (plan §5.10 / phase 6.1).
@@ -98,10 +98,18 @@ export function normalizeAmountRange(range: AmountRangeFilter): AmountRangeFilte
   return range;
 }
 
+/** ASCII-only text can use a cheap lower-case comparison instead of NFKC/regex. */
+const NON_ASCII = /[^\x00-\x7F]/;
+
 /**
  * True when the query is empty or occurs in any of the fields. A missing note
  * or tag list is skipped, and an empty query matches everything so clearing the
  * search box shows the filtered range instead of no results.
+ *
+ * The query is normalised once, not once per field. Pure-ASCII fields take a
+ * lower-case fast path; only non-ASCII text goes through the Arabic-aware
+ * normaliser. This matters because an all-history search may compare tens of
+ * thousands of fields.
  */
 export function matchesSearchText(
   fields: readonly (string | null | undefined)[],
@@ -110,7 +118,20 @@ export function matchesSearchText(
   const needle = text?.trim() ?? '';
   if (!needle) return true;
 
-  return fields.some((field) => (field ? matchesSearch(field, needle) : false));
+  const normalizedNeedle = normalizeForSearch(needle);
+  const lowerNeedle = needle.toLowerCase();
+  const needleNeedsNormalization = NON_ASCII.test(needle);
+
+  return fields.some((field) => {
+    if (!field) return false;
+
+    if (!NON_ASCII.test(field)) {
+      if (needleNeedsNormalization) return false;
+      return field.toLowerCase().includes(lowerNeedle);
+    }
+
+    return normalizeForSearch(field).includes(normalizedNeedle);
+  });
 }
 
 /**

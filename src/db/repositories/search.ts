@@ -8,6 +8,10 @@ import type { TransactionKind, TransactionListItem } from './transactions';
  * here so the `date`, `(kind, date)`, and `category_id` indexes keep the read
  * bounded; the text filter is applied by the service because Arabic-aware
  * normalisation is not available in SQL without a schema change.
+ *
+ * Performance pass 9.5c: the candidates are returned as one JSON string instead
+ * of thousands of row objects. The row fallback stays for runtimes where JSON1
+ * is unavailable.
  */
 
 export interface SearchCandidate extends TransactionListItem {
@@ -23,6 +27,8 @@ export interface SearchCandidate extends TransactionListItem {
  */
 const TAG_SEPARATOR = '\u001f';
 
+let warnedAboutFallback = false;
+
 interface SearchDbRow {
   id: number;
   kind: TransactionKind;
@@ -37,15 +43,26 @@ interface SearchDbRow {
   tags: string | null;
 }
 
-/**
- * Every entry that satisfies the structural filters, newest day first then
- * newest entry first — the same order as the period list. Text is deliberately
- * not part of the SQL: see the module comment.
- */
-export async function getSearchCandidates(
-  db: SQLiteDatabase,
-  criteria: SearchCriteria,
-): Promise<SearchCandidate[]> {
+interface SearchJsonRow {
+  id: number;
+  kind: TransactionKind;
+  amountMinor: number;
+  date: string;
+  description: string;
+  note: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  categoryColor: string | null;
+  recurringId: number | null;
+  tags: string | null;
+}
+
+interface SearchWhere {
+  where: string;
+  params: (string | number)[];
+}
+
+function buildWhere(criteria: SearchCriteria): SearchWhere {
   const conditions: string[] = [];
   const params: (string | number)[] = [];
 
@@ -85,10 +102,56 @@ export async function getSearchCandidates(
     params.push(...criteria.tagIds);
   }
 
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  return {
+    where: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '',
+    params,
+  };
+}
 
-  const rows = await db.getAllAsync<SearchDbRow>(
-    `SELECT
+function mapDbRow(row: SearchDbRow): SearchCandidate {
+  return {
+    id: row.id,
+    kind: row.kind,
+    amountMinor: row.amount_minor,
+    date: row.date,
+    description: row.description,
+    note: row.note,
+    categoryId: row.category_id,
+    categoryName: row.category_name,
+    categoryColor: row.category_color,
+    recurringId: row.recurring_id ?? null,
+    tags: row.tags ? row.tags.split(TAG_SEPARATOR) : [],
+  };
+}
+
+function mapJsonRow(row: SearchJsonRow): SearchCandidate {
+  return {
+    id: row.id,
+    kind: row.kind,
+    amountMinor: row.amountMinor,
+    date: row.date,
+    description: row.description,
+    note: row.note,
+    categoryId: row.categoryId,
+    categoryName: row.categoryName,
+    categoryColor: row.categoryColor,
+    recurringId: row.recurringId ?? null,
+    tags: row.tags ? row.tags.split(TAG_SEPARATOR) : [],
+  };
+}
+
+/**
+ * Every entry that satisfies the structural filters, newest day first then
+ * newest entry first — the same order as the period list. Text is deliberately
+ * not part of the SQL: see the module comment.
+ */
+export async function getSearchCandidates(
+  db: SQLiteDatabase,
+  criteria: SearchCriteria,
+): Promise<SearchCandidate[]> {
+  const { where, params } = buildWhere(criteria);
+
+  const innerSelect = `SELECT
        t.id,
        t.kind,
        t.amount_minor,
@@ -108,21 +171,38 @@ export async function getSearchCandidates(
      FROM transactions t
      LEFT JOIN categories c ON c.id = t.category_id
      ${where}
-     ORDER BY t.date DESC, t.created_at DESC, t.id DESC`,
-    params,
-  );
+     ORDER BY t.date DESC, t.created_at DESC, t.id DESC`;
 
-  return rows.map((row) => ({
-    id: row.id,
-    kind: row.kind,
-    amountMinor: row.amount_minor,
-    date: row.date,
-    description: row.description,
-    note: row.note,
-    categoryId: row.category_id,
-    categoryName: row.category_name,
-    categoryColor: row.category_color,
-    recurringId: row.recurring_id ?? null,
-    tags: row.tags ? row.tags.split(TAG_SEPARATOR) : [],
-  }));
+  try {
+    const row = await db.getFirstAsync<{ data: string | null }>(
+      `SELECT json_group_array(json_object(
+         'id', id,
+         'kind', kind,
+         'amountMinor', amount_minor,
+         'date', date,
+         'description', description,
+         'note', note,
+         'categoryId', category_id,
+         'categoryName', category_name,
+         'categoryColor', category_color,
+         'recurringId', recurring_id,
+         'tags', tags
+       )) AS data
+       FROM (${innerSelect})`,
+      params,
+    );
+
+    const parsed = row?.data ? (JSON.parse(row.data) as unknown) : [];
+    if (!Array.isArray(parsed)) throw new Error('Unexpected search JSON shape');
+
+    return (parsed as SearchJsonRow[]).map(mapJsonRow);
+  } catch (error) {
+    if (__DEV__ && !warnedAboutFallback) {
+      warnedAboutFallback = true;
+      console.warn('[search] JSON aggregate unavailable; using row fallback.', error);
+    }
+
+    const rows = await db.getAllAsync<SearchDbRow>(innerSelect, params);
+    return rows.map(mapDbRow);
+  }
 }

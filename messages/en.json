@@ -507,7 +507,8 @@
         "yearTotals": "Year totals",
         "yearDaily": "Year daily totals",
         "recentDescriptions": "Recent descriptions",
-        "searchText": "Text search (all history)"
+        "searchText": "Text search (all history)",
+        "searchTextArabic": "Arabic text search (all history)"
       }
     },
     "about": "About",

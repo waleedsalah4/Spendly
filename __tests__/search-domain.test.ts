@@ -32,6 +32,11 @@ describe('matchesSearchText', () => {
     expect(matchesSearchText(['Taxi', null, 'Work'], 'work')).toBe(true);
   });
 
+  it('matches Latin text inside a mixed-direction field', () => {
+    expect(matchesSearchText(['مصروف Taxi'], 'taxi')).toBe(true);
+    expect(matchesSearchText(['مصروف Taxi'], 'مصروف')).toBe(true);
+  });
+
   it('treats an empty, whitespace-only, or missing query as a match', () => {
     expect(matchesSearchText(['Taxi'], '')).toBe(true);
     expect(matchesSearchText(['Taxi'], '   ')).toBe(true);
@@ -150,7 +155,11 @@ describe('normalizeAmountRange', () => {
   });
 });
 
-function node(id: number, kind: 'expense' | 'income', parentId: number | null = null): CategoryNode {
+function node(
+  id: number,
+  kind: 'expense' | 'income',
+  parentId: number | null = null,
+): CategoryNode {
   return {
     id,
     name: `Category ${id}`,
@@ -290,9 +299,9 @@ describe('parseInitialFilters', () => {
 
   it('takes the first value of a repeated parameter', () => {
     expect(parseInitialFilters({ categoryId: ['4', '5'] })).toEqual({ categoryId: 4 });
-    expect(
-      parseInitialFilters({ start: ['2026-12-01', '2026-11-01'], end: '2026-12-31' }),
-    ).toEqual({ period: { start: '2026-12-01', end: '2026-12-31' } });
+    expect(parseInitialFilters({ start: ['2026-12-01', '2026-11-01'], end: '2026-12-31' })).toEqual(
+      { period: { start: '2026-12-01', end: '2026-12-31' } },
+    );
   });
 
   it('returns no filters for an empty route', () => {

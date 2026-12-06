@@ -88,7 +88,7 @@ export function buildPerformanceEntries(options: PerformanceSeedOptions): Perfor
         : 500 + Math.floor(random() * 50_000),
       date: addDaysIso(options.endDate, -daysAgo),
       description: pick(isIncome ? INCOME_DESCRIPTIONS : EXPENSE_DESCRIPTIONS, random) ?? '',
-      note: index % 11 === 0 ? 'performance seed note' : null,
+      note: index % 11 === 0 ? (index % 33 === 0 ? 'قهوة مع صديق' : 'performance seed note') : null,
       categoryId,
     });
   }

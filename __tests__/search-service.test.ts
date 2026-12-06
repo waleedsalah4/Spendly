@@ -8,9 +8,29 @@ class FakeDatabase {
 
   constructor(private readonly rows: unknown[] = []) {}
 
+  /** Force the repository's row fallback; the JSON path is covered separately. */
+  async getFirstAsync(): Promise<unknown> {
+    throw new Error('JSON aggregate unavailable in the row fake');
+  }
+
   async getAllAsync(sql: string, params?: unknown): Promise<unknown[]> {
     this.calls.push({ sql, params: Array.isArray(params) ? params : [] });
     return this.rows;
+  }
+}
+
+class JsonDatabase {
+  readonly calls: { sql: string; params: unknown[] }[] = [];
+
+  constructor(private readonly data: string | null) {}
+
+  async getFirstAsync(sql: string, params?: unknown): Promise<unknown> {
+    this.calls.push({ sql, params: Array.isArray(params) ? params : [] });
+    return this.data === null ? null : { data: this.data };
+  }
+
+  async getAllAsync(): Promise<unknown[]> {
+    throw new Error('JSON path should not fall back');
   }
 }
 
@@ -59,6 +79,49 @@ describe('searchTransactions', () => {
     expect(fake.calls).toHaveLength(1);
     expect(fake.calls[0]?.sql).toContain('ORDER BY t.date DESC, t.created_at DESC, t.id DESC');
     expect(fake.calls[0]?.sql).toContain('GROUP_CONCAT(tag.name, char(31))');
+  });
+
+  it('maps the JSON aggregate path without row marshalling', async () => {
+    const fake = new JsonDatabase(
+      JSON.stringify([
+        {
+          id: 3,
+          kind: 'expense',
+          amountMinor: 2500,
+          date: '2026-11-30',
+          description: 'قهوة',
+          note: null,
+          categoryId: 5,
+          categoryName: 'Coffee',
+          categoryColor: '#0e7a63',
+          recurringId: 9,
+          tags: 'morning\u001fwork',
+        },
+      ]),
+    );
+    const db = fake as unknown as SQLiteDatabase;
+
+    const result = await searchTransactions(db, { text: 'قهوه' });
+
+    expect(result.items).toEqual([
+      {
+        id: 3,
+        kind: 'expense',
+        amountMinor: 2500,
+        date: '2026-11-30',
+        description: 'قهوة',
+        note: null,
+        categoryId: 5,
+        categoryName: 'Coffee',
+        categoryColor: '#0e7a63',
+        recurringId: 9,
+        tags: ['morning', 'work'],
+      },
+    ]);
+    expect(result.totals).toEqual({ expenseMinor: 2500, incomeMinor: 0, count: 1 });
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0]?.sql).toContain('json_group_array');
+    expect(fake.calls[0]?.sql).toContain('ORDER BY t.date DESC');
   });
 
   it('keeps only text matches and totals just those entries', async () => {

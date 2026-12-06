@@ -38,6 +38,7 @@ export const PERFORMANCE_OPERATION_KEYS = {
   yearDaily: 'settings.performance.operations.yearDaily',
   recentDescriptions: 'settings.performance.operations.recentDescriptions',
   searchText: 'settings.performance.operations.searchText',
+  searchTextArabic: 'settings.performance.operations.searchTextArabic',
 } as const;
 
 type BenchmarkDetail = string | number | null;
@@ -99,6 +100,10 @@ export async function runPerformanceBenchmarks(
   await measure(
     PERFORMANCE_OPERATION_KEYS.searchText,
     async () => (await searchTransactions(db, { text: 'coffee' })).items.length,
+  );
+  await measure(
+    PERFORMANCE_OPERATION_KEYS.searchTextArabic,
+    async () => (await searchTransactions(db, { text: 'قهوة' })).items.length,
   );
 
   return results;

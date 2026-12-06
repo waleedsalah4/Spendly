@@ -53,8 +53,9 @@ describe('buildPerformanceEntries', () => {
       expect(allowed).toContain(entry.categoryId);
     }
 
-    expect(entries[0]?.note).toBe('performance seed note');
+    expect(entries[0]?.note).toBe('قهوة مع صديق');
     expect(entries[1]?.note).toBeNull();
+    expect(entries[11]?.note).toBe('performance seed note');
     expect(entries.filter((entry) => entry.note !== null).length).toBeGreaterThan(0);
   });
 
