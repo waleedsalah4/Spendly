@@ -487,6 +487,29 @@
     "categoriesLabel": "Categories",
     "entriesLabel": "Entries",
     "onDevice": "Data is stored on this device only.",
+    "performance": {
+      "title": "Performance dataset (dev)",
+      "body": "Seed 10,000 entries, run read benchmarks, and remove the seeded rows.",
+      "count": "Seeded entries: {{count}}",
+      "seed": "Seed 10,000 entries",
+      "benchmark": "Run read benchmarks",
+      "clear": "Clear seeded entries",
+      "seeded": "Seed complete: {{count}} entries in {{ms}} ms.",
+      "cleared": "Removed {{count}} seeded entries.",
+      "results": "Read timings",
+      "noResults": "Run the benchmarks to see timings.",
+      "failed": "Performance action failed.",
+      "operations": {
+        "monthTotals": "Month totals",
+        "monthDaily": "Month daily totals",
+        "monthBreakdown": "Month breakdown",
+        "monthEntries": "Month entries",
+        "yearTotals": "Year totals",
+        "yearDaily": "Year daily totals",
+        "recentDescriptions": "Recent descriptions",
+        "searchText": "Text search (all history)"
+      }
+    },
     "about": "About",
     "showWelcomeAgain": "Show welcome again",
     "version": "Version {{version}}"

@@ -1,9 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { queryKeys } from '@/lib/query-keys';
 import { countActiveCategories } from '@/services/categories';
+import {
+  clearPerformanceData,
+  readPerformanceSeedCount,
+  seedPerformanceData,
+} from '@/services/performance';
+import {
+  runPerformanceBenchmarks,
+  type PerformanceBenchmark,
+} from '@/services/performance-benchmarks';
 import { updateSetting, type AppSettings, type SettingsKey } from '@/services/settings';
 import { countAllTags } from '@/services/tags';
 import { countAllTransactions } from '@/services/transactions';
@@ -46,4 +55,96 @@ export function useUpdateSetting() {
     },
     [applySetting, db],
   );
+}
+
+export type PerformanceBusy = 'seed' | 'benchmark' | 'clear' | null;
+
+/**
+ * Dev-only performance dataset controls (phase 9.5b). Seeding and clearing
+ * invalidate the same read prefixes as a normal entry write, so the screens
+ * immediately reflect the 10,000-row dataset.
+ */
+export function usePerformanceData() {
+  const db = useSQLiteContext();
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState<PerformanceBusy>(null);
+  const [count, setCount] = useState<number | null>(null);
+  const [results, setResults] = useState<PerformanceBenchmark[] | null>(null);
+  const [error, setError] = useState(false);
+
+  const refreshCount = useCallback(async () => {
+    setCount(await readPerformanceSeedCount(db));
+  }, [db]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const value = await readPerformanceSeedCount(db);
+      if (!cancelled) setCount(value);
+    };
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [db]);
+
+  const invalidateReads = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.settings.counts }),
+    ]);
+  }, [queryClient]);
+
+  const seed = useCallback(async () => {
+    setBusy('seed');
+    setError(false);
+    try {
+      const result = await seedPerformanceData(db);
+      await invalidateReads();
+      await refreshCount();
+      setResults(null);
+      return result;
+    } catch {
+      setError(true);
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }, [db, invalidateReads, refreshCount]);
+
+  const benchmark = useCallback(async () => {
+    setBusy('benchmark');
+    setError(false);
+    try {
+      const next = await runPerformanceBenchmarks(db);
+      setResults(next);
+      return next;
+    } catch {
+      setError(true);
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }, [db]);
+
+  const clear = useCallback(async () => {
+    setBusy('clear');
+    setError(false);
+    try {
+      const removed = await clearPerformanceData(db);
+      await invalidateReads();
+      await refreshCount();
+      setResults(null);
+      return removed;
+    } catch {
+      setError(true);
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  }, [db, invalidateReads, refreshCount]);
+
+  return { busy, count, results, error, seed, benchmark, clear };
 }

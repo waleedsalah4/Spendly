@@ -67,12 +67,12 @@ export function WelcomeScreen({ onDone }: WelcomeScreenProps) {
       <View className="flex-1 items-center justify-center px-8">
         <Image
           source={require('@/assets/images/splash-icon.png')}
-          style={{ width: 196, height: 196 }}
+          style={{ width: 180, height: 180 }}
           contentFit="contain"
           accessible={false}
         />
 
-        <Text className="mt-5 text-4xl font-bold text-hero-text">{t('app.name')}</Text>
+        <Text className="mt-5 text-6xl font-bold text-hero-text">{t('app.name')}</Text>
         <Text className="mt-2 text-center text-base text-hero-muted">{t('app.tagline')}</Text>
 
         <View
