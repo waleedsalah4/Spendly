@@ -1,3 +1,4 @@
+import { useColorScheme } from 'nativewind';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
@@ -28,6 +29,7 @@ export function SearchField({
   clearLabel,
   autoFocus = true,
 }: SearchFieldProps) {
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
 
   return (
@@ -38,6 +40,9 @@ export function SearchField({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={colors.textSubtle}
+        keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         accessibilityLabel={label}
         autoFocus={autoFocus}
         autoCorrect={false}

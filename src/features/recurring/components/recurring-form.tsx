@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -94,6 +95,7 @@ interface RecurringFormProps {
 export function RecurringForm({ mode, initial, onSaved, onCancel }: RecurringFormProps) {
   const { t } = useTranslation();
   const f = useFormatters();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const create = useCreateRecurringRule();
   const update = useUpdateRecurringRule();
@@ -213,6 +215,9 @@ export function RecurringForm({ mode, initial, onSaved, onCancel }: RecurringFor
               onChangeText={field.onChange}
               placeholder={t('recurring.descriptionPlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               accessibilityLabel={t('recurring.description')}
               returnKeyType="done"
               className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"

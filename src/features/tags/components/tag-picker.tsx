@@ -1,3 +1,4 @@
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -51,6 +52,7 @@ export function TagPicker({
   error,
 }: TagPickerProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
 
@@ -113,6 +115,9 @@ export function TagPicker({
               onBlur={onBlur}
               placeholder={t('tags.searchPlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               autoCorrect={false}
               autoCapitalize="none"
               returnKeyType="search"

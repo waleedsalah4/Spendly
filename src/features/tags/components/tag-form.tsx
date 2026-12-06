@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -38,6 +39,7 @@ interface TagFormProps {
  */
 export function TagForm({ mode, initial, onSaved, onCancel }: TagFormProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const create = useCreateTag();
   const update = useUpdateTag();
@@ -134,6 +136,9 @@ export function TagForm({ mode, initial, onSaved, onCancel }: TagFormProps) {
               onChangeText={field.onChange}
               placeholder={t('tags.namePlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               accessibilityLabel={t('tags.name')}
               autoFocus={!editing}
               maxLength={40}

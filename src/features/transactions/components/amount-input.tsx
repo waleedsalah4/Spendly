@@ -1,3 +1,4 @@
+import { useColorScheme } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
@@ -34,6 +35,7 @@ export function AmountInput({
   className = '',
 }: AmountInputProps) {
   const f = useFormatters();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const [text, setText] = useState(() => (value === null ? '' : amountMinorToInput(value)));
   const lastEmitted = useRef(value);
@@ -62,6 +64,9 @@ export function AmountInput({
         onChangeText={handleChange}
         placeholder={formatAmountInputText('0.00', f.language, f.digitStyle)}
         placeholderTextColor={colors.textSubtle}
+        keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         keyboardType="decimal-pad"
         autoFocus={autoFocus}
         accessibilityLabel={label}

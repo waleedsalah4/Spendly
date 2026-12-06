@@ -1,3 +1,4 @@
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -57,6 +58,7 @@ export function CategoryPicker({
   className = '',
 }: CategoryPickerProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
@@ -95,6 +97,9 @@ export function CategoryPicker({
               onChangeText={setQuery}
               placeholder={t('categories.searchPlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               autoCorrect={false}
               autoCapitalize="none"
               returnKeyType="search"

@@ -1,3 +1,4 @@
+import { useColorScheme } from 'nativewind';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
@@ -29,6 +30,7 @@ export function DescriptionField({
   error,
 }: DescriptionFieldProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const [focused, setFocused] = useState(false);
   const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -79,6 +81,9 @@ export function DescriptionField({
         onSubmitEditing={() => Keyboard.dismiss()}
         placeholder={t('entry.descriptionPlaceholder')}
         placeholderTextColor={colors.textSubtle}
+        keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
         accessibilityLabel={t('entry.description')}
         returnKeyType="done"
         className="rounded-2xl border border-border bg-surface px-4 py-3 text-base text-text"

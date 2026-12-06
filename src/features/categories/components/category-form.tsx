@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useColorScheme } from 'nativewind';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -68,6 +69,7 @@ export function CategoryForm({
   onCancel,
 }: CategoryFormProps) {
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const colors = useThemeColors();
   const create = useCreateCategory();
   const update = useUpdateCategory();
@@ -196,6 +198,9 @@ export function CategoryForm({
               onChangeText={field.onChange}
               placeholder={t('categories.namePlaceholder')}
               placeholderTextColor={colors.textSubtle}
+              keyboardAppearance={colorScheme === 'dark' ? 'dark' : 'light'}
+              selectionColor={colors.primary}
+              cursorColor={colors.primary}
               accessibilityLabel={t('categories.name')}
               autoFocus={!editing}
               maxLength={60}
