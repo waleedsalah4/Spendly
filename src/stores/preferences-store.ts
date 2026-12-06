@@ -13,7 +13,8 @@ import {
 } from '@/lib/i18n';
 
 /**
- * Local UI preferences: theme and language. Persisted so both survive a restart.
+ * Local UI preferences: theme, language, and the one-time welcome flag. Persisted
+ * so all three survive a restart.
  *
  * Stored via expo-secure-store rather than adding an AsyncStorage dependency for
  * two short values — these aren't secrets, it's just storage that is available
@@ -23,6 +24,7 @@ import {
 
 const THEME_KEY = 'spendly.theme';
 const LOCALE_KEY = 'spendly.locale';
+const ONBOARDED_KEY = 'spendly.hasOnboarded';
 /** Last direction we asked the platform to apply via a reload. */
 const DIRECTION_RELOAD_KEY = 'spendly.directionReload';
 
@@ -34,12 +36,17 @@ interface PreferencesState {
   theme: ThemePreference;
   /** null = follow the device locale. */
   locale: AppLocale | null;
+  /** First-launch welcome has been dismissed. */
+  hasOnboarded: boolean;
   hydrated: boolean;
 
   hydrate: () => Promise<void>;
   setTheme: (theme: ThemePreference) => Promise<void>;
   /** Returns true when the layout direction flipped and a reload is required. */
   setLocale: (locale: AppLocale | null) => Promise<boolean>;
+  markOnboarded: () => Promise<void>;
+  /** Dev-only: make the welcome screen eligible again. */
+  resetOnboarding: () => Promise<void>;
 }
 
 let hydration: Promise<void> | null = null;
@@ -47,6 +54,7 @@ let hydration: Promise<void> | null = null;
 export const usePreferencesStore = create<PreferencesState>((set) => ({
   theme: 'system',
   locale: null,
+  hasOnboarded: false,
   hydrated: false,
 
   hydrate: async () => {
@@ -55,13 +63,15 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
     hydration = (async () => {
       let theme: ThemePreference = 'system';
       let locale: AppLocale | null = null;
+      let hasOnboarded = false;
       let needsReload = false;
       let direction: Direction = 'ltr';
 
       try {
-        const [storedTheme, storedLocale] = await Promise.all([
+        const [storedTheme, storedLocale, storedOnboarded] = await Promise.all([
           SecureStore.getItemAsync(THEME_KEY),
           SecureStore.getItemAsync(LOCALE_KEY),
+          SecureStore.getItemAsync(ONBOARDED_KEY).catch(() => null),
         ]);
 
         theme = THEME_VALUES.includes(storedTheme as ThemePreference)
@@ -71,6 +81,7 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
 
         locale =
           storedLocale === 'en' || storedLocale === 'ar' ? (storedLocale as AppLocale) : null;
+        hasOnboarded = storedOnboarded === 'true';
 
         // Apply the direction from the *saved* language, once, before the first
         // screen. Applying it from the device locale earlier would fight the
@@ -112,7 +123,7 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
         }
       }
 
-      set({ theme, locale, hydrated: true });
+      set({ theme, locale, hasOnboarded, hydrated: true });
     })();
 
     return hydration;
@@ -144,5 +155,15 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
 
     set({ locale });
     return needsReload;
+  },
+
+  markOnboarded: async () => {
+    await SecureStore.setItemAsync(ONBOARDED_KEY, 'true').catch(() => undefined);
+    set({ hasOnboarded: true });
+  },
+
+  resetOnboarding: async () => {
+    await SecureStore.deleteItemAsync(ONBOARDED_KEY).catch(() => undefined);
+    set({ hasOnboarded: false });
   },
 }));

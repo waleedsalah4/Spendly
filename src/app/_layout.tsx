@@ -6,13 +6,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import { Suspense, useEffect, type PropsWithChildren } from 'react';
+import { Suspense, useCallback, useEffect, type PropsWithChildren } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { DATABASE_NAME, initializeDatabase } from '@/db';
+import { WelcomeScreen } from '@/features/onboarding/welcome-screen';
 import { useRecurringGeneration } from '@/features/recurring/hooks';
 import { useDailyReminderScheduler } from '@/features/settings/reminder-hooks';
 import { useDirection } from '@/hooks/use-direction';
@@ -65,12 +66,18 @@ function AppShell() {
   const db = useSQLiteContext();
   const hydrateSettings = useSettingsStore((state) => state.hydrate);
   const settingsReady = useSettingsStore((state) => state.hydrated);
+  const hasOnboarded = usePreferencesStore((state) => state.hasOnboarded);
+  const markOnboarded = usePreferencesStore((state) => state.markOnboarded);
   const direction = useDirection();
   const colors = useThemeColors();
   const { colorScheme } = useColorScheme();
 
   useRecurringGeneration();
   useDailyReminderScheduler();
+
+  const completeOnboarding = useCallback(() => {
+    void markOnboarded();
+  }, [markOnboarded]);
 
   useEffect(() => {
     void hydrateSettings(db);
@@ -81,6 +88,15 @@ function AppShell() {
   }, [settingsReady]);
 
   if (!settingsReady) return null;
+
+  if (!hasOnboarded) {
+    return (
+      <DirectionRoot direction={direction}>
+        <StatusBar style="light" />
+        <WelcomeScreen onDone={completeOnboarding} />
+      </DirectionRoot>
+    );
+  }
 
   return (
     <DirectionRoot direction={direction}>

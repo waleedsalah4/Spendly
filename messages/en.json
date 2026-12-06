@@ -3,6 +3,11 @@
     "name": "Spendly",
     "tagline": "Your money, in focus."
   },
+  "welcome": {
+    "localTitle": "100% local & private",
+    "localBody": "Your data stays on this device.",
+    "start": "Get started"
+  },
   "nav": {
     "home": "Today",
     "calendar": "Calendar",
@@ -483,6 +488,7 @@
     "entriesLabel": "Entries",
     "onDevice": "Data is stored on this device only.",
     "about": "About",
+    "showWelcomeAgain": "Show welcome again",
     "version": "Version {{version}}"
   },
   "backup": {

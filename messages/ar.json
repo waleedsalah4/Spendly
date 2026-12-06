@@ -3,6 +3,11 @@
     "name": "Spendly",
     "tagline": "مصروفاتك، بوضوح."
   },
+  "welcome": {
+    "localTitle": "محلي وآمن 100%",
+    "localBody": "تبقى بياناتك على هذا الجهاز.",
+    "start": "ابدأ الآن"
+  },
   "nav": {
     "home": "اليوم",
     "calendar": "التقويم",
@@ -507,6 +512,7 @@
     "entriesLabel": "القيود",
     "onDevice": "البيانات محفوظة على هذا الجهاز فقط.",
     "about": "حول التطبيق",
+    "showWelcomeAgain": "إظهار الترحيب مرة أخرى",
     "version": "الإصدار {{version}}"
   },
   "backup": {

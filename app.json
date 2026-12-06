@@ -54,7 +54,7 @@
         {
           "backgroundColor": "#09362E",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 160
+          "imageWidth": 200
         }
       ],
       [
@@ -69,7 +69,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#09362E",
+          "color": "#FFFFFF",
           "enableRemoteNotifications": false
         }
       ]

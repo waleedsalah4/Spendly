@@ -2,11 +2,14 @@ import Constants from 'expo-constants';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { usePreferencesStore } from '@/stores/preferences-store';
 
 /** App name, version and tagline. */
 export function AboutSection() {
   const { t } = useTranslation();
+  const resetOnboarding = usePreferencesStore((state) => state.resetOnboarding);
 
   return (
     <Card>
@@ -17,6 +20,18 @@ export function AboutSection() {
         </Text>
         <Text className="text-sm text-text-muted">{t('app.tagline')}</Text>
       </View>
+
+      {__DEV__ ? (
+        <Button
+          label={t('settings.showWelcomeAgain')}
+          variant="secondary"
+          icon="restart"
+          className="mt-4"
+          onPress={() => {
+            void resetOnboarding();
+          }}
+        />
+      ) : null}
     </Card>
   );
 }
