@@ -24,6 +24,7 @@ export function Screen({ title, subtitle, children, action, scroll = true }: Scr
   const content = (
     <View
       style={{
+        flex: scroll ? undefined : 1,
         paddingHorizontal: Spacing.four,
         paddingTop: Spacing.three,
         paddingBottom: Spacing.six,

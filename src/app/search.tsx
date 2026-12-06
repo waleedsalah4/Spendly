@@ -19,11 +19,11 @@ import { useCategoryGroups } from '@/features/categories/hooks';
 import { ActiveFilters } from '@/features/search/components/active-filters';
 import { FilterSheet } from '@/features/search/components/filter-sheet';
 import { SearchField } from '@/features/search/components/search-field';
+import { SearchResultsList } from '@/features/search/components/search-results-list';
 import { SearchSummaryCard } from '@/features/search/components/search-summary-card';
 import { useSearchTransactions } from '@/features/search/hooks';
 import { parseInitialFilters } from '@/features/search/initial-filters';
 import { useTags } from '@/features/tags/hooks';
-import { EntriesCard } from '@/features/today/entries-card';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useThemeColors } from '@/lib/theme/use-theme-colors';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -83,7 +83,7 @@ export default function SearchScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('search.title') }} />
-      <Screen title={t('search.heading')}>
+      <Screen title={t('search.heading')} scroll={false}>
         <View className="flex-row items-center gap-2">
           <View className="flex-1">
             <SearchField
@@ -141,16 +141,14 @@ export default function SearchScreen() {
               isFetching={results.isFetching}
             />
 
-            <EntriesCard
+            <SearchResultsList
               entries={items}
               isPending={results.isPending}
               onSelectEntry={(id) =>
                 router.push({ pathname: '/entry', params: { id: String(id) } })
               }
-              title={t('search.results')}
               emptyTitle={t('search.emptyTitle')}
               emptyBody={t('search.emptyBody')}
-              showDate
             />
           </>
         )}
