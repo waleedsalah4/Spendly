@@ -26,8 +26,17 @@ export const REMINDER_DATA_MARKER = 'daily-v1';
 
 export const REMINDER_ERROR_KEYS = {
   invalidTime: 'settings.reminderErrors.invalidTime',
+  unavailable: 'settings.reminderErrors.unavailable',
   unexpected: 'settings.reminderErrors.unexpected',
 } as const;
+
+/** A dev client built before expo-notifications was linked needs a rebuild. */
+function isUnavailableError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    (error.name === 'UnavailabilityError' || error.message.includes('UnavailabilityError'))
+  );
+}
 
 export interface ReminderTime {
   hour: number;
@@ -57,6 +66,7 @@ export type ReminderPermissionResult =
  * root `granted` flag, so both sources are checked (SDK 58 docs).
  */
 export function isReminderPermissionGranted(status: NotificationPermissionsStatus): boolean {
+  console.log('granted ?', status.granted);
   if (status.granted) return true;
 
   const iosStatus = status.ios?.status;
@@ -77,10 +87,16 @@ function toPermissionResult(status: NotificationPermissionsStatus): ReminderPerm
   };
 }
 
-function unexpectedPermissionResult(): ReminderPermissionResult {
+function unexpectedPermissionResult(error?: unknown): ReminderPermissionResult {
   return {
     ok: false,
-    errors: [{ messageKey: REMINDER_ERROR_KEYS.unexpected }],
+    errors: [
+      {
+        messageKey: isUnavailableError(error)
+          ? REMINDER_ERROR_KEYS.unavailable
+          : REMINDER_ERROR_KEYS.unexpected,
+      },
+    ],
   };
 }
 
@@ -88,6 +104,7 @@ function unexpectedPermissionResult(): ReminderPermissionResult {
 async function ensureReminderChannel(channelName: string): Promise<void> {
   if (Platform.OS !== 'android') return;
 
+  console.log('in ensureReminderChannel');
   await setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
     name: channelName,
     importance: AndroidImportance.DEFAULT,
@@ -97,8 +114,8 @@ async function ensureReminderChannel(channelName: string): Promise<void> {
 export async function getReminderPermissionStatus(): Promise<ReminderPermissionResult> {
   try {
     return toPermissionResult(await getPermissionsAsync());
-  } catch {
-    return unexpectedPermissionResult();
+  } catch (error) {
+    return unexpectedPermissionResult(error);
   }
 }
 
@@ -113,7 +130,19 @@ export async function requestReminderPermission(
     await ensureReminderChannel(channelName);
 
     const current = await getPermissionsAsync();
-    if (isReminderPermissionGranted(current) || !current.canAskAgain) {
+    if (isReminderPermissionGranted(current)) {
+      console.log('current', current);
+      return toPermissionResult(current);
+    }
+
+    // Android 12 and below have no runtime notification permission. The app
+    // may still have notifications disabled in system settings, but that is an
+    // app-level toggle the user can change; do not block the switch on it.
+    if (Platform.OS === 'android' && Number(Platform.Version) < 33) {
+      return { ok: true, data: { granted: true, canAskAgain: false } };
+    }
+
+    if (!current.canAskAgain) {
       return toPermissionResult(current);
     }
 
@@ -125,8 +154,8 @@ export async function requestReminderPermission(
       },
     });
     return toPermissionResult(requested);
-  } catch {
-    return unexpectedPermissionResult();
+  } catch (error) {
+    return unexpectedPermissionResult(error);
   }
 }
 
@@ -194,10 +223,16 @@ export async function syncDailyReminder(config: DailyReminderConfig): Promise<Re
     });
 
     return { ok: true, data: { scheduled: true, identifier } };
-  } catch {
+  } catch (error) {
     return {
       ok: false,
-      errors: [{ messageKey: REMINDER_ERROR_KEYS.unexpected }],
+      errors: [
+        {
+          messageKey: isUnavailableError(error)
+            ? REMINDER_ERROR_KEYS.unavailable
+            : REMINDER_ERROR_KEYS.unexpected,
+        },
+      ],
     };
   }
 }

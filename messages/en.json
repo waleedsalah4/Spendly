@@ -453,6 +453,9 @@
     "reminder": "Daily reminder",
     "reminderBody": "Choose a daily time for a local reminder to log your entries.",
     "reminderTime": "Reminder time",
+    "reminderScheduled": "Reminder scheduled daily at {{time}}.",
+    "reminderNextToday": "Next: today at {{time}}.",
+    "reminderNextTomorrow": "Next: tomorrow at {{time}}.",
     "reminderChannelName": "Daily spending reminder",
     "reminderNotificationTitle": "Log today's spending",
     "reminderNotificationBody": "A quick reminder to add today's entries.",
@@ -463,6 +466,7 @@
     "openSettings": "Open settings",
     "reminderErrors": {
       "invalidTime": "Choose a valid reminder time.",
+      "unavailable": "Notifications are unavailable in this build. Rebuild the development client.",
       "unexpected": "Could not schedule the reminder. Please try again."
     },
     "monthStartDay": "Month starts on",

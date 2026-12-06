@@ -477,6 +477,9 @@
     "reminder": "تذكير يومي",
     "reminderBody": "اختر وقتًا يوميًا لتذكير محلي بتسجيل قيودك.",
     "reminderTime": "وقت التذكير",
+    "reminderScheduled": "التذكير مجدول يوميًا في {{time}}.",
+    "reminderNextToday": "التالي: اليوم في {{time}}.",
+    "reminderNextTomorrow": "التالي: غدًا في {{time}}.",
     "reminderChannelName": "تذكير المصروف اليومي",
     "reminderNotificationTitle": "سجّل مصروف اليوم",
     "reminderNotificationBody": "تذكير سريع لإضافة قيود اليوم.",
@@ -487,6 +490,7 @@
     "openSettings": "فتح الإعدادات",
     "reminderErrors": {
       "invalidTime": "اختر وقتًا صالحًا للتذكير.",
+      "unavailable": "الإشعارات غير متاحة في هذا الإصدار. أعد بناء تطبيق التطوير.",
       "unexpected": "تعذّر جدولة التذكير. حاول مرة أخرى."
     },
     "monthStartDay": "يبدأ الشهر يوم",

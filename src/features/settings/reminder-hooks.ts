@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import {
   getReminderPermissionStatus,
@@ -13,8 +13,26 @@ import { useSettingsStore } from '@/stores/settings-store';
 import { useUpdateSetting } from './hooks';
 
 const DEFAULT_REMINDER_TIME = '09:00';
+const PERMISSION_TIMEOUT_MS = 8000;
 
 let syncQueue: Promise<void> = Promise.resolve();
+
+/** Never leave the switch stuck behind a native call that does not resolve. */
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Reminder permission timed out')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 /** Serialise schedule reconciliation so rapid setting changes cannot duplicate. */
 function enqueueReminderSync(operation: () => Promise<void>): void {
@@ -40,16 +58,27 @@ export function useDailyReminderScheduler() {
   useEffect(() => {
     if (!hydrated) return;
 
-    enqueueReminderSync(async () => {
+    const sync = async () => {
       if (!enabled) {
         await syncDailyReminder({ enabled: false, time });
         return;
       }
 
-      const permission = await getReminderPermissionStatus();
-      if (!permission.ok || !permission.data.granted) {
-        await syncDailyReminder({ enabled: false, time });
-        return;
+      // Android 12 and below have no runtime notification permission. Schedule
+      // anyway; the Reminders page reports an app-level notifications-off state
+      // and the existing alarm will show once the owner enables notifications.
+      const requiresRuntimePermission = !(
+        Platform.OS === 'android' && Number(Platform.Version) < 33
+      );
+      if (requiresRuntimePermission) {
+        const permission = await getReminderPermissionStatus();
+        if (!permission.ok || !permission.data.granted) {
+          await syncDailyReminder({ enabled: false, time });
+          if (__DEV__ && !permission.ok) {
+            console.warn('[reminders] Permission check failed:', permission.errors[0]?.messageKey);
+          }
+          return;
+        }
       }
 
       const result = await syncDailyReminder({ enabled: true, time, title, body, channelName });
@@ -59,7 +88,17 @@ export function useDailyReminderScheduler() {
           result.errors[0]?.messageKey,
         );
       }
+    };
+
+    enqueueReminderSync(sync);
+
+    // Returning from system settings may change notification permission while
+    // the enabled/time values stay the same, so reconcile on every foreground.
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') enqueueReminderSync(sync);
     });
+
+    return () => subscription.remove();
   }, [body, channelName, enabled, hydrated, time, title]);
 }
 
@@ -68,13 +107,13 @@ export type ReminderPermissionState = 'unknown' | 'granted' | 'denied';
 /**
  * Permission can change while the app is backgrounded, so the Reminders page
  * re-checks when it becomes active again instead of trusting a stale result.
+ * This runs even while the reminder is off, so returning from system settings
+ * clears a stale denial message before the owner tries the switch again.
  */
-export function useReminderPermissionState(enabled: boolean): ReminderPermissionState {
+export function useReminderPermissionState(): ReminderPermissionState {
   const [state, setState] = useState<ReminderPermissionState>('unknown');
 
   useEffect(() => {
-    if (!enabled) return;
-
     let cancelled = false;
     const check = async () => {
       const result = await getReminderPermissionStatus();
@@ -91,9 +130,9 @@ export function useReminderPermissionState(enabled: boolean): ReminderPermission
       cancelled = true;
       subscription.remove();
     };
-  }, [enabled]);
+  }, []);
 
-  return enabled ? state : 'unknown';
+  return state;
 }
 
 export type ReminderToggleResult =
@@ -124,7 +163,11 @@ export function useReminderToggle() {
           return saved ? { ok: true } : { ok: false, messageKey: REMINDER_ERROR_KEYS.unexpected };
         }
 
-        const permission = await requestReminderPermission(t('settings.reminderChannelName'));
+        console.log('in toggle function');
+        const permission = await withTimeout(
+          requestReminderPermission(t('settings.reminderChannelName')),
+          PERMISSION_TIMEOUT_MS,
+        );
         if (!permission.ok) {
           return {
             ok: false,
@@ -144,6 +187,8 @@ export function useReminderToggle() {
 
         const saved = await setSetting('reminderEnabled', true);
         return saved ? { ok: true } : { ok: false, messageKey: REMINDER_ERROR_KEYS.unexpected };
+      } catch {
+        return { ok: false, messageKey: REMINDER_ERROR_KEYS.unexpected };
       } finally {
         setBusy(false);
       }

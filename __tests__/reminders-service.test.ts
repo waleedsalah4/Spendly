@@ -68,6 +68,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Platform.OS = originalPlatform;
+  jest.restoreAllMocks();
 });
 
 describe('parseReminderTime', () => {
@@ -138,6 +139,34 @@ describe('requestReminderPermission', () => {
   it('does not prompt again when permission is already granted', async () => {
     await requestReminderPermission('Daily reminder');
     expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('allows enabling on Android 12 even when app notifications are off', async () => {
+    Platform.OS = 'android';
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue(31);
+    notifications.getPermissionsAsync.mockResolvedValue(
+      permissionStatus({ granted: false, canAskAgain: false }),
+    );
+
+    await expect(requestReminderPermission('Daily reminder')).resolves.toEqual({
+      ok: true,
+      data: { granted: true, canAskAgain: false },
+    });
+
+    expect(notifications.setNotificationChannelAsync).toHaveBeenCalled();
+    expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('reports a missing native notifications module clearly', async () => {
+    Platform.OS = 'android';
+    const unavailable = new Error('native module unavailable');
+    unavailable.name = 'UnavailabilityError';
+    notifications.setNotificationChannelAsync.mockRejectedValue(unavailable);
+
+    await expect(requestReminderPermission('Daily reminder')).resolves.toEqual({
+      ok: false,
+      errors: [{ messageKey: REMINDER_ERROR_KEYS.unavailable }],
+    });
   });
 
   it('returns a denied status without prompting when the OS cannot ask again', async () => {
