@@ -9,6 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "io.github.waleedsalah4.spendly",
       "infoPlist": {
         "CFBundleLocalizations": ["en", "ar"]
       }
@@ -21,7 +22,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.wello00.spendly"
+      "package": "io.github.waleedsalah4.spendly"
     },
     "web": {
       "output": "server",
