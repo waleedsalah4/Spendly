@@ -21,8 +21,21 @@ app, new signing identity, and a fresh install.
 | Profile | Command | Android output | Use |
 |---|---|---|---|
 | `development` | `npx eas-cli@latest build --profile development --platform android` | APK with dev client | Day-to-day development; needs Metro |
-| `preview` | `npx eas-cli@latest build --profile preview --platform android` | Standalone APK | Share with Android testers; release-candidate checks |
+| `preview` | `npx eas-cli@latest build --profile preview --platform android` | Standalone release APK | Share with Android testers; release-candidate checks |
 | `production` | `npx eas-cli@latest build --profile production --platform android` | AAB (Play Store) | Upload to Play Console |
+
+### Development vs preview vs production
+
+- **Development** is a debug app plus the dev-client machinery, with an unbundled debug JS bundle.
+  It talks to Metro and carries debug symbols and all CPU architectures, which is why it is by far
+  the largest (300 MB+ here). Do not judge size or speed from it.
+- **Preview** is the same optimized release code as production, packaged as a universal APK so it
+  can be installed directly. It embeds the JS bundle, runs without Metro, and is much smaller than
+  the development build — but it still contains every ABI, so it is larger than what Play installs.
+- **Production** is the same release code packaged as an AAB. An AAB is a publishing format, not an
+  installable app: Play assembles per-device downloads (only the needed ABI, screen density, and
+  language), so the user's actual download is smaller than the preview APK. Verify it through a
+  Play testing track, not by sideloading.
 
 - Version source is `remote`; the production profile auto-increments `versionCode`/`buildNumber`.
   The first production build starts at `1` unless you seed a value with
@@ -32,6 +45,28 @@ app, new signing identity, and a fresh install.
 - Local alternative to a cloud dev build: `npx expo run:android`. For a local release build, run
   `npx expo prebuild`, then build with Gradle (Android) or Xcode (iOS). iOS release builds need
   macOS; this machine is Windows.
+
+### Versioning for future updates
+
+There are two different version numbers, and only one of them is manual:
+
+| Value | Where | Who changes it | Purpose |
+|---|---|---|---|
+| `expo.version` (`1.0.0`) | `app.json` | **You, manually** | The human version shown in Settings → About and in the stores |
+| `versionCode` (Android) / `buildNumber` (iOS) | EAS remote | **EAS, automatically** on production builds | The machine integer stores use to order uploads |
+
+- Bump `expo.version` yourself before each release you care about: `1.0.1` for fixes, `1.1.0` for
+  features, `2.0.0` for a big redesign. Commit the change with the release.
+- Do **not** edit `versionCode`/`buildNumber`. The production profile auto-increments them through
+  the remote version source. Preview and development builds reuse the current value, which is fine
+  for sideloading: the signing key matches, so a new APK installs over the old one.
+- This project has **no EAS Update** (`expo-updates` is not installed), so there is no way to push
+  code without a build. Every preview update is a new APK and a new install link.
+- If you want every preview build to get a fresh `versionCode` too, add `"autoIncrement": true` to
+  the `preview` profile. It shares the same remote counter as production and does not hurt later
+  store uploads.
+- If you ever build release binaries locally, sync the numbers first with
+  `npx eas-cli@latest build:version:sync` (or set them by hand) so you do not upload a duplicate.
 
 ## Signing
 
