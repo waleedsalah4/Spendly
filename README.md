@@ -69,6 +69,24 @@ npx expo prebuild
 npx expo run:android
 ```
 
+## Release
+
+The permanent identity is `io.github.waleedsalah4.spendly` on both platforms. Build profiles live
+in `eas.json`: `development` and `preview` produce installable APKs, `production` produces the Play
+Store AAB.
+
+```bash
+npx eas-cli@latest build --profile development --platform android
+npx eas-cli@latest build --profile preview --platform android
+npx eas-cli@latest build --profile production --platform android
+```
+
+- `docs/release/install-and-verify.md` — device checklist for the release candidate, including the
+  deferred dark-mode and brand/welcome checks.
+- `docs/release/distribution.md` — sharing builds with testers, Play/TestFlight paths, signing, and
+  why EAS is optional.
+- `docs/store/` — English and Arabic store listing copy.
+
 ## Project layout
 
 ```
