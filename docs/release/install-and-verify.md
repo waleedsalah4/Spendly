@@ -36,7 +36,8 @@ npx eas-cli@latest build --profile development --platform android
 ## 3. Identity and first launch (9.6a / 9.4)
 
 - [ ] Launcher label is **Spendly**; icon and adaptive icon match `app-logo.svg` on light and dark
-      launchers.
+      launchers. The adaptive mark should sit with a clear green margin (the foreground was reduced
+      in 9.6b); it must not look clipped or oversized inside the circle/squircle.
 - [ ] Cold start shows the green splash with the centred mark, no white flash, no stretched image.
 - [ ] First launch only: the welcome screen appears with the brand colours and EN/AR copy, the
       **Get started** button works, and the screen auto-dismisses after about 2.5 seconds.
@@ -73,6 +74,7 @@ colours should be readable and never white-on-white or black-on-black.
 
 - [ ] English: all screens, dates, and amounts.
 - [ ] Arabic: full RTL mirroring, no clipped text, correct back/forward arrow direction.
+- [ ] Switching EN ↔ AR in this development build asks for confirmation, then reloads.
 - [ ] Western and Arabic-Indic digit styles both render correctly.
 - [ ] Theme: light, dark, and follow-system all apply without a restart glitch.
 
@@ -89,6 +91,8 @@ colours should be readable and never white-on-white or black-on-black.
 - [ ] Build the production-format artifact (`app-bundle` for Play, or a preview APK for sideload
       testing) and install it on a clean device/emulator.
 - [ ] Repeat sections 3–6 against the release build; it must not show the `__DEV__` welcome replay.
+- [ ] In the release build, changing the language reloads the app immediately: no confirmation
+      dialog, the new language/direction is applied, and the app returns to a usable screen.
 - [ ] Launch, background/resume, rotate (portrait only), and cold start without a crash.
 - [ ] Airplane mode: the app still works fully; nothing attempts a network call.
 
